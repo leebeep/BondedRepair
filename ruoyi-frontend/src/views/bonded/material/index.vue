@@ -90,7 +90,7 @@
           <el-button v-if="canExec(scope.row, '2')" link type="warning" icon="EditPen" v-hasPermi="['bonded:material:declare']" @click="handleDeclare('2', scope.row)">变更</el-button>
           <el-button v-if="canExec(scope.row, '3')" link type="danger" icon="Delete" v-hasPermi="['bonded:material:declare']" @click="handleDeclare('3', scope.row)">作废</el-button>
           <el-button link type="primary" icon="Edit" v-hasPermi="['bonded:material:edit']" :disabled="['1', '2'].includes(scope.row.declareStatus)" :title="scope.row.declareStatus === '1' ? '申报在途，等待海关回执后再操作' : scope.row.declareStatus === '2' ? '已备案通过，请走变更/作废' : ''" @click="handleUpdate(scope.row)">修改</el-button>
-          <el-button link type="danger" icon="Delete" v-hasPermi="['bonded:material:remove']" :disabled="['1', '2'].includes(scope.row.declareStatus)" :title="scope.row.declareStatus === '1' ? '申报在途，等待海关回执后再操作' : scope.row.declareStatus === '2' ? '已备案通过，请走作废申报' : ''" @click="handleDelete(scope.row)">删除</el-button>
+          <el-button link type="danger" icon="Delete" v-hasPermi="['bonded:material:remove']" :disabled="!canDelete(scope.row)" :title="deleteDisabledTitle(scope.row)" @click="handleDelete(scope.row)">删除</el-button>
           <el-button link type="primary" icon="CopyDocument" @click="handleCopy(scope.row)">复制</el-button>
         </template>
       </el-table-column>
@@ -103,7 +103,7 @@
 import { listMaterial, delMaterial, declareMaterial } from '@/api/bonded/material'
 import { customsUnitLabel } from '@/utils/customsUnits'
 import StatusHelp from '../components/StatusHelp.vue'
-import { materialMarkTypes as markTypeOptions, cstIcon, customsStatusMap, cstDesc, customsStatusHelp, fmtTimeShort, fmtTimeFull,
+import { materialMarkTypes as markTypeOptions, cstIcon, cstLabel, customsStatusMap, cstDesc, customsStatusHelp, fmtTimeShort, fmtTimeFull,
   declareStatusMap, declareStatusLabel, declareStatusType, declareStatusIcon, declareStatusHelp,
   enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
 
@@ -193,15 +193,30 @@ function handleDetail(row) {
   router.push('/bonded/material-detail/index/' + row.id)
 }
 
+// 删除口径：公服未受理建档（uuid 为空）且海关状态在 20 已同步海关之前（00 未同步镜像 / 10 已同步镜像 / 90 采集超时）
+const DELETABLE_CUSTOMS = ['00', '10', '90']
+const canDelete = row => !row.uuid && DELETABLE_CUSTOMS.includes(row.customsStatus)
+function deleteDisabledTitle(row) {
+  if (row.uuid) return '公服已受理建档，不可删除，请走变更/作废申报'
+  if (!DELETABLE_CUSTOMS.includes(row.customsStatus)) return `海关状态【${cstLabel(row.customsStatus)}】，不可删除，请走变更/作废申报`
+  return ''
+}
+
 function handleDelete(row) {
-  if (row.declareStatus === '1') return proxy.$modal.msgWarning('申报在途，等待海关回执后再操作')
-  if (row.declareStatus === '2') return proxy.$modal.msgError('备案通过的物料不可删除，如需调整请走变更或作废申报')
+  if (!canDelete(row)) return proxy.$modal.msgError(deleteDisabledTitle(row))
   proxy.$modal.confirm(`确认删除物料【${row.materialCd}】？删除后不可恢复，需重新备案。`).then(() => delMaterial(row.id)).then(() => { getList(); proxy.$modal.msgSuccess('删除成功') }).catch(() => {})
 }
 
 function handleExport() {
   proxy.download('bonded/material/export', { ...packListQuery(queryParams.value) }, `material_${new Date().getTime()}.xlsx`)
 }
+
+// keep-alive 缓存页：从录入页返回时重新加载数据（首次激活与 setup 的 getList 重叠，跳过）
+let activatedOnce = false
+onActivated(() => {
+  if (activatedOnce) getList()
+  activatedOnce = true
+})
 
 getList()
 </script>

@@ -138,6 +138,13 @@ function openReceipt(row) {
   receiptVisible.value = true
 }
 
+// keep-alive 缓存页：从录入页返回时重新加载数据（首次激活与 setup 的 getList 重叠，跳过）
+let activatedOnce = false
+onActivated(() => {
+  if (activatedOnce) getList()
+  activatedOnce = true
+})
+
 getList()
 </script>
 

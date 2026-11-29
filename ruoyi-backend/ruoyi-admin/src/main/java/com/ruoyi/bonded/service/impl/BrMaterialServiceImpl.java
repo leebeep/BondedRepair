@@ -13,6 +13,7 @@ import com.ruoyi.bonded.domain.Epd101Data;
 import com.ruoyi.bonded.mapper.BrDeclareLogMapper;
 import com.ruoyi.bonded.mapper.BrMaterialMapper;
 import com.ruoyi.bonded.mapper.Epd101DataMapper;
+import com.ruoyi.bonded.service.BrDeclareSupport;
 import com.ruoyi.bonded.service.BrPushSwitch;
 import com.ruoyi.bonded.service.IBrMaterialService;
 import com.ruoyi.common.exception.ServiceException;
@@ -37,6 +38,8 @@ public class BrMaterialServiceImpl implements IBrMaterialService
     @Autowired
     private BrPushSwitch pushSwitch;
 
+    @Autowired
+    private BrDeclareSupport declareSupport;
     /** 物料编号自动生成参数（sys_config，默认 true） */
     public static final String AUTO_NO_KEY = "br.material.auto.no";
 
@@ -171,19 +174,29 @@ public class BrMaterialServiceImpl implements IBrMaterialService
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public int deleteBrMaterialByIds(Long[] ids)
     {
         for (Long id : ids)
         {
             BrMaterial db = materialMapper.selectBrMaterialById(id);
-            if (db != null && "2".equals(db.getDeclareStatus()))
+            if (db == null)
             {
-                throw new ServiceException("物料【" + db.getMaterialName() + "】已备案通过，禁止删除，请使用【作废申报】");
+                continue;
             }
-            if (db != null && "1".equals(db.getDeclareStatus()))
+            // 删除分界 = 公服是否受理建档过（uuid 已回写），而非申报流程状态：
+            // 受理过的物料本地删除会在公服留孤儿备案，只能变更/作废
+            if (StringUtils.isNotEmpty(db.getUuid()))
             {
-                throw new ServiceException("物料【" + db.getMaterialName() + "】申报在途，等待海关回执后再删除");
+                throw new ServiceException("物料【" + db.getMaterialName() + "】公服已受理建档，不可删除，请走【变更申报】或【作废申报】");
             }
+            // 海关状态未进海关链路（20 已同步海关之前：00 未同步镜像 / 10 已同步镜像 / 90 采集超时）才允许删除
+            if (!"00".equals(db.getCustomsStatus()) && !"10".equals(db.getCustomsStatus()) && !"90".equals(db.getCustomsStatus()))
+            {
+                throw new ServiceException("物料【" + db.getMaterialName() + "】海关状态为" + db.getCustomsStatus() + "，不可删除，请走【变更申报】或【作废申报】");
+            }
+            // 连带清理未采集镜像行与申报日志（任一日志已被采集/回执则抛出，封死"公服已受理但业务表未推进"的竞态窗口）
+            declareSupport.purgePending("br_material", id, db.getMaterialCd());
         }
         return materialMapper.deleteBrMaterialByIds(ids);
     }
