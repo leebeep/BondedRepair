@@ -1,5 +1,5 @@
 <template>
-  <el-dialog :model-value="modelValue" title="申报报文预览" width="900px" append-to-body destroy-on-close @update:model-value="v => emit('update:modelValue', v)">
+  <el-dialog :model-value="modelValue" class="br-dialog" title="申报报文预览" width="900px" append-to-body destroy-on-close @update:model-value="v => emit('update:modelValue', v)">
     <el-descriptions :column="3" border size="small" class="mb8">
       <el-descriptions-item label="报文类型">{{ bizType }}</el-descriptions-item>
       <el-descriptions-item label="执行类型">{{ { '1': '备案', '2': '变更', '3': '作废' }[payload.executeType] || payload.executeType }}</el-descriptions-item>
@@ -7,7 +7,7 @@
     </el-descriptions>
     <el-tabs type="border-card">
       <el-tab-pane label="表单视图">
-        <el-table :data="rows" size="small" border empty-text="暂无明细">
+        <el-table :data="rows" size="small" border max-height="50vh" empty-text="暂无明细">
           <el-table-column v-for="col in columns" :key="col" :label="col" :prop="col" min-width="130" show-overflow-tooltip align="center"/>
         </el-table>
       </el-tab-pane>
@@ -146,8 +146,8 @@ const jsonText = computed(() => JSON.stringify(payload.value, null, 2))
   padding: 12px;
   max-height: 50vh;
   overflow: auto;
-  background: #f5f7fa;
-  border: 1px solid #ebeef5;
+  background: var(--el-fill-color-light);
+  border: 1px solid var(--el-border-color-lighter);
   font-size: 12px;
   line-height: 1.5;
 }

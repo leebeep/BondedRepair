@@ -51,8 +51,8 @@
             <el-table-column label="来源单号" width="150" show-overflow-tooltip><template #default="s">{{ s.row.goodsSourceNo || '-' }}</template></el-table-column align="center">
             <el-table-column label="余额提示" width="150"><template #default="s"><span :class="balanceInsufficient(s.row) ? 'text-danger' : ''">{{ balanceTip(s.row) }}</span></template></el-table-column align="center">
             <el-table-column label="计量单位" width="100" align="center"><template #default="s">{{ itemUnit(s.row) }}</template></el-table-column>
-            <el-table-column label="出库数量" width="110" align="center"><template #default="s">{{ s.row.deliveryCnt ?? '-' }}</template></el-table-column>
-            <el-table-column label="单价" width="100" align="center"><template #default="s">{{ s.row.price ?? '-' }}</template></el-table-column>
+            <el-table-column label="出库数量" width="110" align="right" class-name="num-cell"><template #default="s">{{ s.row.deliveryCnt ?? '-' }}</template></el-table-column>
+            <el-table-column label="单价" width="100" align="right" class-name="num-cell"><template #default="s">{{ s.row.price ?? '-' }}</template></el-table-column>
             <el-table-column label="币制" width="110" align="center"><template #default="s">{{ currencyLabel(s.row.currency) }}</template></el-table-column>
             <el-table-column v-if="isBusi99" label="出库说明" width="130" show-overflow-tooltip><template #default="s">{{ s.row.busiDesc || '-' }}</template></el-table-column align="center">
             <el-table-column label="操作" width="110" align="center" fixed="right">
@@ -72,7 +72,7 @@
       </el-row>
     </el-card>
     <!-- 出库明细编辑弹窗 -->
-    <el-dialog v-model="itemDialogVisible" :title="editingIndex >= 0 ? '编辑出库明细' : '添加出库明细'" width="760px" append-to-body destroy-on-close>
+    <el-dialog v-model="itemDialogVisible" class="br-dialog" :title="editingIndex >= 0 ? '编辑出库明细' : '添加出库明细'" width="760px" append-to-body destroy-on-close :close-on-click-modal="false">
       <el-form ref="itemFormRef" :model="itemForm" :rules="itemRules" label-width="120px">
         <el-row>
           <el-col :span="12">

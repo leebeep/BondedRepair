@@ -22,13 +22,13 @@
       </div>
     </section>
 
-    <!-- 指标卡片 -->
-    <el-row :gutter="16" class="kpi-row">
+    <!-- 指标卡片:加载中整卡降透明度,避免逐卡转圈造成布局闪烁(P9/A1) -->
+    <el-row :gutter="16" class="kpi-row" :class="{ 'is-loading': loading }">
       <el-col :xs="12" :sm="8" :lg="4" v-for="k in kpis" :key="k.key">
         <div class="kpi-card" :class="'kpi-' + k.tone" @click="go(k.path)">
           <div class="kpi-icon"><el-icon :size="20"><component :is="k.icon" /></el-icon></div>
           <div class="kpi-main">
-            <div class="kpi-num" v-loading="loading">{{ k.value }}</div>
+            <div class="kpi-num">{{ k.value }}</div>
             <div class="kpi-title">{{ k.title }}</div>
             <div class="kpi-sub">{{ k.sub }}</div>
           </div>
@@ -43,7 +43,11 @@
       <el-col :xs="24" :lg="14">
         <el-card shadow="never" class="panel">
           <template #header><span class="panel-title">近 7 日出入库趋势</span></template>
-          <div ref="trendRef" class="trend-chart" />
+          <div class="chart-wrap" v-loading="loading">
+            <div v-show="hasTrend" ref="trendRef" class="trend-chart" />
+            <!-- 空数据态(P9/A2):无趋势数据时给出引导,而非空白图表 -->
+            <BrEmpty v-if="!loading && !hasTrend" class="chart-empty" description="近 7 日暂无出入库记录" :image-size="64" />
+          </div>
         </el-card>
       </el-col>
       <!-- 六类账存 -->
@@ -54,10 +58,14 @@
             <el-tag v-if="stockAlert" type="danger" size="small" effect="plain" class="panel-tag">存在差异数量</el-tag>
           </template>
           <div class="stock-list" v-loading="loading">
-            <div class="stock-row" v-for="c in stockCards" :key="c.markType">
-              <span class="stock-name">{{ markLabel(c.markType) }}</span>
-              <span class="stock-qty" :class="{ alert: isAlert(c.markType, c.balance) }">{{ c.balance ?? 0 }}</span>
-            </div>
+            <template v-if="stockCards.length">
+              <div class="stock-row" v-for="c in stockCards" :key="c.markType">
+                <span class="stock-name">{{ markLabel(c.markType) }}</span>
+                <span class="stock-qty" :class="{ alert: isAlert(c.markType, c.balance) }">{{ c.balance ?? 0 }}</span>
+              </div>
+            </template>
+            <!-- 空数据态(P9/A2) -->
+            <BrEmpty v-else-if="!loading" class="stock-empty" description="暂无账存数据" :image-size="64" />
           </div>
         </el-card>
       </el-col>
@@ -133,7 +141,7 @@ const kpis = computed(() => {
     { key: 'workorder', icon: 'Tickets', tone: 'cyan', title: '维修工单', value: w.active ?? '-', sub: `累计 ${w.total ?? 0} 单`, path: '/bonded/issue' },
     { key: 'in', icon: 'Download', tone: 'green', title: '入库单', value: f.IN?.total ?? '-', sub: `今日 ${f.IN?.today || 0} · 待审 ${f.IN?.pendingAudit || 0}`, path: '/bonded/inbound' },
     { key: 'out', icon: 'Upload', tone: 'orange', title: '出库单', value: f.OUT?.total ?? '-', sub: `今日 ${f.OUT?.today || 0} · 退单 ${f.OUT?.back || 0}`, path: '/bonded/outbound' },
-    { key: 'declare', icon: 'Message', tone: 'purple', title: '申报待回执', value: stats.value.declare.pending ?? '-', sub: `异常 ${stats.value.declare.fail || 0}`, path: '/bonded/declare' },
+    { key: 'declare', icon: 'Message', tone: 'deep', title: '申报待回执', value: stats.value.declare.pending ?? '-', sub: `异常 ${stats.value.declare.fail || 0}`, path: '/bonded/declare' },
     { key: 'stock', icon: 'DataLine', tone: 'red', title: '在库总量', value: stockTotal, sub: '六类货物合计', path: '/bonded/stock' }
   ]
 })
@@ -155,27 +163,60 @@ const todayText = computed(() => {
 function go(path) { router.push(path) }
 
 // ---------- 趋势图 ----------
+// 统一色板(P9):专业企业蓝(主) + 琥珀(强调),明暗两套取值与 --br-* 令牌同源;
+// echarts 无法读取 CSS 变量,故以常量镜像令牌值,在 option 中显式设置而非依赖默认白底。
+const CHART_PALETTE = {
+  light: {
+    series: ['#2563eb', '#d97706'],            // 蓝 / 琥珀(与 KPI 强调色同语义)
+    text: '#64748b',                            // = var(--br-muted) 明
+    axisLine: '#e2e8f0',
+    splitLine: '#e2e8f0',
+    tooltipBg: '#ffffff',                       // = var(--br-card) 明
+    tooltipBorder: '#e8ecf1',                   // = var(--br-border) 明
+    tooltipText: '#1e293b'                      // = var(--br-text) 明
+  },
+  dark: {
+    series: ['#60a5fa', '#fbbf24'],            // 暗底提亮的蓝 / 琥珀
+    text: '#9ca3af',                            // = var(--br-muted) 暗
+    axisLine: '#2b2f36',
+    splitLine: '#2b2f36',
+    tooltipBg: '#1a1f26',                       // = var(--br-card) 暗
+    tooltipBorder: '#2b2f36',                   // = var(--br-border) 暗
+    tooltipText: '#e5e7eb'                      // = var(--br-text) 暗
+  }
+}
 const trendRef = ref(null)
 let chart = null
-const chartTheme = computed(() => (settingsStore.isDark
-  ? { textColor: '#a3a6ad', splitLine: '#2b2f36' }
-  : { textColor: '#64748b', splitLine: '#e2e8f0' }))
+const chartTheme = computed(() => (settingsStore.isDark ? CHART_PALETTE.dark : CHART_PALETTE.light))
+const hasTrend = computed(() => (stats.value.trend || []).length > 0)
 
 function renderChart() {
   if (!trendRef.value) return
   const dates = stats.value.trend.map(t => t.date)
   const inQty = stats.value.trend.map(t => Number(t.inQty) || 0)
   const outQty = stats.value.trend.map(t => Number(t.outQty) || 0)
+  // 无数据时销毁实例(空态由模板 BrEmpty 承接),数据来源与 series 结构不变
+  if (!dates.length) {
+    if (chart) { chart.dispose(); chart = null }
+    return
+  }
   const th = chartTheme.value
   const option = {
-    tooltip: { trigger: 'axis' },
-    legend: { data: ['入库', '出库'], right: 0, textStyle: { color: th.textColor } },
+    backgroundColor: 'transparent',
+    color: th.series,
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: th.tooltipBg,
+      borderColor: th.tooltipBorder,
+      textStyle: { color: th.tooltipText, fontSize: 12 }
+    },
+    legend: { data: ['入库', '出库'], right: 0, textStyle: { color: th.text } },
     grid: { left: 8, right: 8, top: 36, bottom: 0, containLabel: true },
-    xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: th.splitLine } }, axisLabel: { color: th.textColor } },
-    yAxis: { type: 'value', axisLabel: { color: th.textColor }, splitLine: { lineStyle: { color: th.splitLine } } },
+    xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: th.axisLine } }, axisLabel: { color: th.text } },
+    yAxis: { type: 'value', axisLabel: { color: th.text }, splitLine: { lineStyle: { color: th.splitLine } } },
     series: [
-      { name: '入库', type: 'bar', barMaxWidth: 18, itemStyle: { color: '#2563eb', borderRadius: [4, 4, 0, 0] }, data: inQty },
-      { name: '出库', type: 'line', smooth: true, symbolSize: 6, itemStyle: { color: '#f59e0b' }, lineStyle: { width: 2 }, data: outQty }
+      { name: '入库', type: 'bar', barMaxWidth: 18, itemStyle: { color: th.series[0], borderRadius: [4, 4, 0, 0] }, data: inQty },
+      { name: '出库', type: 'line', smooth: true, symbolSize: 6, itemStyle: { color: th.series[1] }, lineStyle: { width: 2, color: th.series[1] }, data: outQty }
     ]
   }
   if (!chart) chart = echarts.init(trendRef.value)
@@ -199,7 +240,7 @@ onBeforeUnmount(() => { chart && chart.dispose(); chart = null })
 
 <style scoped>
 .dashboard {
-  padding: 16px;
+  padding: var(--br-space-4);
   background: var(--br-bg);
   min-height: calc(100vh - 84px);
 }
@@ -210,87 +251,107 @@ onBeforeUnmount(() => { chart && chart.dispose(); chart = null })
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
-  padding: 16px 24px;
-  margin-bottom: 12px;
-  border-radius: 12px;
-  background: linear-gradient(120deg, #1e3a5f 0%, #2563eb 100%);
+  gap: var(--br-space-4);
+  padding: var(--br-space-4) var(--br-space-5);
+  margin-bottom: var(--br-space-3);
+  border-radius: var(--br-radius-xl);
+  background: linear-gradient(120deg, var(--el-color-primary-dark-2) 0%, var(--el-color-primary) 100%);
   color: #fff;
 }
-.hero h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; }
+.hero h2 { margin: 0 0 var(--br-space-1); font-size: 20px; font-weight: 700; }
 .hero p { margin: 0; opacity: .85; font-size: 13px; }
-.hero-brief { display: flex; gap: 32px; }
+.hero-brief { display: flex; gap: var(--br-space-6); }
 .hero-item { text-align: center; cursor: default; }
-.hero-num { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.hero-num { font-size: 24px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .hero-label { font-size: 12px; opacity: .8; margin-top: 2px; }
 
-/* 指标卡片 */
-.kpi-row { margin-bottom: 12px; }
+/* 指标卡片:层级 = 数值(主) > 标题(次) > 说明(弱);强调色全部走 EP 语义变量,暗黑自动适配 */
+.kpi-row { margin-bottom: var(--br-space-3); }
 .kpi-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  margin-bottom: 8px;
+  gap: var(--br-space-3);
+  padding: var(--br-space-3) 14px;
+  margin-bottom: var(--br-space-2);
   background: var(--br-card);
   border: 1px solid var(--br-border);
-  border-radius: 12px;
+  border-radius: var(--br-radius-xl);
   cursor: pointer;
-  transition: box-shadow .2s, transform .2s;
+  transition: box-shadow .2s, transform .2s, border-color .2s;
 }
-.kpi-card:hover { box-shadow: 0 6px 16px rgba(15, 23, 42, .1); transform: translateY(-2px); }
+.kpi-card:hover {
+  box-shadow: 0 6px 16px rgba(15, 23, 42, .1);
+  border-color: var(--el-color-primary-light-7);
+  transform: translateY(-2px);
+}
 .kpi-icon {
   width: 42px; height: 42px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 10px;
+  border-radius: var(--br-radius-lg);
 }
-.kpi-blue .kpi-icon { background: rgba(37, 99, 235, .12); color: #2563eb; }
-.kpi-cyan .kpi-icon { background: rgba(6, 182, 212, .12); color: #0891b2; }
-.kpi-green .kpi-icon { background: rgba(22, 163, 74, .12); color: #16a34a; }
-.kpi-orange .kpi-icon { background: rgba(245, 158, 11, .14); color: #d97706; }
-.kpi-purple .kpi-icon { background: rgba(124, 58, 237, .12); color: #7c3aed; }
-.kpi-red .kpi-icon { background: rgba(239, 68, 68, .12); color: #dc2626; }
-.kpi-num { font-size: 22px; font-weight: 700; color: var(--br-text); line-height: 1.2; }
-.kpi-title { font-size: 13px; color: var(--br-text); margin-top: 2px; }
+.kpi-blue .kpi-icon { background: var(--el-color-primary-light-9); color: var(--el-color-primary); }
+.kpi-cyan .kpi-icon { background: var(--el-color-info-light-9); color: var(--el-color-info); }
+.kpi-green .kpi-icon { background: var(--el-color-success-light-9); color: var(--el-color-success); }
+.kpi-orange .kpi-icon { background: var(--el-color-warning-light-9); color: var(--el-color-warning); }
+.kpi-deep .kpi-icon { background: var(--el-color-primary-light-8); color: var(--el-color-primary-dark-2); }
+.kpi-red .kpi-icon { background: var(--el-color-danger-light-9); color: var(--el-color-danger); }
+/* 加载反馈(P9/A1):整组降透明度替代逐卡转圈,布局不塌陷、不闪烁 */
+.kpi-row.is-loading .kpi-main { opacity: .5; }
+.kpi-row.is-loading .kpi-card { pointer-events: none; }
+.kpi-num {
+  font-size: 24px; font-weight: 700; color: var(--br-text); line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-title { font-size: 13px; font-weight: 600; color: var(--br-text); margin-top: var(--br-space-1); }
 .kpi-sub { font-size: 12px; color: var(--br-muted); margin-top: 2px; }
 
 /* 面板 */
-.panel { margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--br-border); background: var(--br-card); }
-.panel :deep(.el-card__header) { padding: 12px 20px; border-bottom: 1px solid var(--br-border); display: flex; align-items: center; justify-content: space-between; }
-.panel :deep(.el-card__body) { padding: 12px 20px; }
+.panel { margin-bottom: var(--br-space-3); border-radius: var(--br-radius-xl); border: 1px solid var(--br-border); background: var(--br-card); }
+.panel :deep(.el-card__header) { padding: var(--br-space-3) var(--br-space-5); border-bottom: 1px solid var(--br-border); display: flex; align-items: center; justify-content: space-between; }
+.panel :deep(.el-card__body) { padding: var(--br-space-3) var(--br-space-5); }
 .panel-title { font-size: 15px; font-weight: 600; color: var(--br-text); }
 .panel-tag { margin-left: 10px; }
 
-/* 趋势图 */
+/* 趋势图:容器恒定高度,空态与图表等高占位避免卡片塌陷(P9/A1/A2) */
+.chart-wrap { min-height: 196px; }
 .trend-chart { height: 196px; }
+.chart-empty { height: 196px; margin: 0; display: flex; align-items: center; justify-content: center; }
+.chart-empty :deep(.el-empty__description) { font-size: 13px; color: var(--br-muted); }
 
 /* 六类账存 */
-.stock-list { display: flex; flex-direction: column; }
+.stock-list { display: flex; flex-direction: column; min-height: 120px; }
 .stock-row {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 6px 4px; border-bottom: 1px dashed var(--br-border); font-size: 13px;
+  padding: 6px var(--br-space-1); border-bottom: 1px dashed var(--br-border); font-size: 13px;
   color: var(--br-text);
 }
 .stock-row:last-child { border-bottom: none; }
 .stock-qty { font-weight: 700; font-variant-numeric: tabular-nums; }
-.stock-qty.alert { color: #dc2626; }
+.stock-qty.alert { color: var(--el-color-danger); }
+.stock-empty :deep(.el-empty__description) { font-size: 13px; color: var(--br-muted); }
 
 /* 业务流程 */
 .flow-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 16px;
+  padding: var(--br-space-1) var(--br-space-4);
 }
 .flow-node {
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  padding: 12px 18px; border-radius: 10px;
+  display: flex; flex-direction: column; align-items: center; gap: var(--br-space-2);
+  padding: var(--br-space-3) 18px; border-radius: var(--br-radius-lg);
   color: var(--br-text); font-size: 13px;
   border: 1px solid transparent;
   cursor: pointer;
   transition: background .2s, border-color .2s, color .2s;
 }
-.flow-node .el-icon { color: #2563eb; }
+.flow-node .el-icon { color: var(--el-color-primary); }
 .flow-node:hover { background: var(--br-hover); border-color: var(--br-border); }
 .flow-arrow { color: var(--br-muted); flex-shrink: 0; }
+
+/* 动效降级(与全局规范同源) */
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card, .flow-node { transition: none; }
+  .kpi-card:hover { transform: none; }
+}
 </style>

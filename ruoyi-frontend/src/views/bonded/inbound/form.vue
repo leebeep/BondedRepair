@@ -39,15 +39,15 @@
               <template #default="s">{{ itemMaterialName(s.row) }}</template>
             </el-table-column>
             <el-table-column label="规格型号" width="130" show-overflow-tooltip><template #default="s">{{ itemSpecification(s.row) }}</template></el-table-column align="center">
-            <el-table-column label="数量" width="100" align="center"><template #default="s">{{ s.row.storageCnt }}</template></el-table-column>
+            <el-table-column label="数量" width="100" align="right" class-name="num-cell"><template #default="s">{{ s.row.storageCnt }}</template></el-table-column>
             <el-table-column label="计量单位" width="100" align="center"><template #default="s">{{ itemUnit(s.row, 'calcUnit') }}</template></el-table-column>
-            <el-table-column label="单价" width="100" align="center"><template #default="s">{{ s.row.price }}</template></el-table-column>
+            <el-table-column label="单价" width="100" align="right" class-name="num-cell"><template #default="s">{{ s.row.price }}</template></el-table-column>
             <el-table-column label="币制" width="90" align="center"><template #default="s">{{ currencyLabel(s.row.currency) }}</template></el-table-column>
-            <el-table-column label="总价" width="110" align="center"><template #default="s">{{ itemTotal(s.row) }}</template></el-table-column>
+            <el-table-column label="总价" width="110" align="right" class-name="num-cell"><template #default="s">{{ itemTotal(s.row) }}</template></el-table-column>
             <el-table-column label="法定计量单位1" width="120" align="center"><template #default="s">{{ itemUnit(s.row, 'unit1') }}</template></el-table-column>
-            <el-table-column label="第一法定数量" prop="unit1Num" width="110" align="center" />
+            <el-table-column label="第一法定数量" prop="unit1Num" width="110" align="right" class-name="num-cell" />
             <el-table-column label="法定计量单位2" width="120" align="center"><template #default="s">{{ itemUnit(s.row, 'unit2') }}</template></el-table-column>
-            <el-table-column label="第二法定数量" prop="unit2Num" width="110" align="center" />
+            <el-table-column label="第二法定数量" prop="unit2Num" width="110" align="right" class-name="num-cell" />
             <el-table-column v-if="isDecl01" label="品牌类型" prop="brandType" width="100" show-overflow-tooltip align="center"/>
             <el-table-column v-if="isDecl01" label="监管方式" prop="tradeModeCd" width="100" show-overflow-tooltip align="center"/>
             <el-table-column v-if="isDecl01" label="启抵国" prop="arrivingCountryCode" width="90" show-overflow-tooltip align="center"/>
@@ -70,7 +70,7 @@
       </el-row>
     </el-card>
     <!-- 物料明细编辑弹窗 -->
-    <el-dialog v-model="itemDialogVisible" :title="editingIndex >= 0 ? '编辑物料明细' : '添加物料明细'" width="760px" append-to-body destroy-on-close>
+    <el-dialog v-model="itemDialogVisible" class="br-dialog" :title="editingIndex >= 0 ? '编辑物料明细' : '添加物料明细'" width="760px" append-to-body destroy-on-close :close-on-click-modal="false">
       <el-form ref="itemFormRef" :model="itemForm" :rules="itemRules" label-width="120px">
         <el-row>
           <el-col :span="12">

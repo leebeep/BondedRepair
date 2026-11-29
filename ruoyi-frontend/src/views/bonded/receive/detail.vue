@@ -11,12 +11,10 @@
         <el-descriptions-item label="维修服务费总额">{{ form.serviceFee != null && Number(form.serviceFee) > 0 ? form.serviceFee : '无' }}</el-descriptions-item>
         <el-descriptions-item label="服务费币制">{{ form.currency ? currencyLabel(form.currency) : '无' }}</el-descriptions-item>
         <el-descriptions-item label="单据状态">
-          <el-tag :type="docStatusType(form.docStatus, form.customsStatus)">
-            {{ docStatusLabel(form.docStatus, form.customsStatus) }}
-          </el-tag>
+          <br-status-tag kind="doc" :code="form.docStatus" :secondary="form.customsStatus" />
         </el-descriptions-item>
         <el-descriptions-item label="海关状态">
-          <el-tag :type="cstType(form.customsStatus)">{{ cstLabel(form.customsStatus) }}</el-tag>
+          <br-status-tag kind="customs" :code="form.customsStatus" clickable @click="openReceipt(form)" />
         </el-descriptions-item>
         <el-descriptions-item label="预录入编号">{{ form.lastUuid || '-' }}</el-descriptions-item>
       </el-descriptions>
@@ -35,7 +33,7 @@
         <el-table-column label="规格型号" width="140" show-overflow-tooltip><template #default="s">{{ itemSpec(s.row) }}</template></el-table-column align="center">
         <el-table-column label="是否保税" width="90" align="center"><template #default="s">{{ itemBonded(s.row) }}</template></el-table-column>
         <el-table-column label="计量单位" width="110" align="center"><template #default="s">{{ itemUnit(s.row) }}</template></el-table-column>
-        <el-table-column label="数量" width="130" align="center">
+        <el-table-column label="数量" width="130" align="right" class-name="num-cell">
           <template #default="s">{{ fmtThousand(s.row.materialNum) }}</template>
         </el-table-column>
         <el-table-column label="说明" width="180"><template #default="s"><span v-if="s.row.returnType === '8'" class="text-muted">系统自动生成，数量 0.1</span></template></el-table-column align="center">
@@ -44,12 +42,15 @@
     <el-row justify="end" class="mt16">
       <el-button @click="cancel">返 回</el-button>
     </el-row>
+    <DeclareReceiptDialog v-model="receiptVisible" biz-table="br_receive" :biz-id="receiptBizId" :biz-no="receiptBizNo" />
   </div>
 </template>
 
 <script setup name="ReceiveDetail">
 import { getReceive } from '@/api/bonded/biz'
-import { cstLabel, cstType, docStatusLabel, docStatusType, returnTypes, fmtThousand } from '@/utils/bonded'
+import BrStatusTag from '../components/BrStatusTag.vue'
+import DeclareReceiptDialog from '../components/DeclareReceiptDialog.vue'
+import { returnTypes, fmtThousand } from '@/utils/bonded'
 import { useMaterialCache } from '@/composables/useMaterialCache'
 import { currencyLabel } from '@/utils/customsDict'
 import { customsUnitLabel } from '@/utils/customsUnits'
@@ -91,6 +92,16 @@ Promise.all([
   form.value = r1.data
   loading.value = false
 })
+
+// 回执详情弹窗（只读）：与收料列表页同一入口口径
+const receiptVisible = ref(false)
+const receiptBizId = ref(null)
+const receiptBizNo = ref('')
+function openReceipt(row) {
+  receiptBizId.value = row.id
+  receiptBizNo.value = row.receiveNo
+  receiptVisible.value = true
+}
 
 function cancel() {
   proxy.$tab.closeOpenPage({ path: '/bonded/receive' })

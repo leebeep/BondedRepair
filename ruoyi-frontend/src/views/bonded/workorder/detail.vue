@@ -31,10 +31,10 @@
               <template #default="s"><div class="lines">{{ issueLines(s.row.items) }}</div></template>
             </el-table-column>
             <el-table-column label="单据状态" width="120" align="center">
-              <template #default="s"><el-tag :type="docStatusType(s.row.docStatus, s.row.customsStatus)">{{ docStatusLabel(s.row.docStatus, s.row.customsStatus) }}</el-tag></template>
+              <template #default="s"><br-status-tag kind="doc" :code="s.row.docStatus" :secondary="s.row.customsStatus" /></template>
             </el-table-column>
             <el-table-column label="海关状态" width="120" align="center">
-              <template #default="s"><el-tag :type="cstType(s.row.customsStatus)">{{ cstLabel(s.row.customsStatus) }}</el-tag></template>
+              <template #default="s"><br-status-tag kind="customs" :code="s.row.customsStatus" /></template>
             </el-table-column>
           </el-table>
         </el-tab-pane>
@@ -50,10 +50,10 @@
               <template #default="s"><div class="lines">{{ receiveLines(s.row.items) }}</div></template>
             </el-table-column>
             <el-table-column label="单据状态" width="120" align="center">
-              <template #default="s"><el-tag :type="docStatusType(s.row.docStatus, s.row.customsStatus)">{{ docStatusLabel(s.row.docStatus, s.row.customsStatus) }}</el-tag></template>
+              <template #default="s"><br-status-tag kind="doc" :code="s.row.docStatus" :secondary="s.row.customsStatus" /></template>
             </el-table-column>
             <el-table-column label="海关状态" width="120" align="center">
-              <template #default="s"><el-tag :type="cstType(s.row.customsStatus)">{{ cstLabel(s.row.customsStatus) }}</el-tag></template>
+              <template #default="s"><br-status-tag kind="customs" :code="s.row.customsStatus" /></template>
             </el-table-column>
           </el-table>
         </el-tab-pane>
@@ -69,10 +69,10 @@
               <template #default="s">{{ { '03': '03 销毁', '04': '04 复运出境', '05': '05 复运回境内区外', '99': '99 其他' }[s.row.busiType] || s.row.busiType }}</template>
             </el-table-column>
             <el-table-column label="单据状态" width="120" align="center">
-              <template #default="s"><el-tag :type="docStatusType(s.row.docStatus, s.row.customsStatus)">{{ docStatusLabel(s.row.docStatus, s.row.customsStatus) }}</el-tag></template>
+              <template #default="s"><br-status-tag kind="doc" :code="s.row.docStatus" :secondary="s.row.customsStatus" /></template>
             </el-table-column>
             <el-table-column label="海关状态" width="120" align="center">
-              <template #default="s"><el-tag :type="cstType(s.row.customsStatus)">{{ cstLabel(s.row.customsStatus) }}</el-tag></template>
+              <template #default="s"><br-status-tag kind="customs" :code="s.row.customsStatus" /></template>
             </el-table-column>
           </el-table>
           <div class="tab-note">注：出库单经 出库明细来源(i/收料单号) 推导关联本工单；直接来源（g/入库清单）的出库不在此列。</div>
@@ -84,7 +84,8 @@
 
 <script setup name="WorkOrderDetail">
 import { getWorkOrder } from '@/api/bonded/workorder'
-import { returnTypes, docStatusLabel, docStatusType, cstLabel, cstType, woStatusMap } from '@/utils/bonded'
+import { returnTypes, woStatusMap } from '@/utils/bonded'
+import BrStatusTag from '../components/BrStatusTag.vue'
 
 const { proxy } = getCurrentInstance()
 const route = useRoute()

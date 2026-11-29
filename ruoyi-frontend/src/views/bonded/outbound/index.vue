@@ -1,5 +1,6 @@
 <template>
   <div class="p2">
+    <page-header title="出库管理" description="出库单：按业务类型出库，保存即登记台账并写入海关镜像库" />
     <el-form :inline="true" :model="queryParams" class="mb8">
       <el-form-item label="出库单号"><el-input v-model="queryParams.outboundNo" placeholder="模糊查询" clearable style="width: 180px" @keyup.enter="handleQuery" /></el-form-item>
       <el-form-item label="业务类型">
@@ -25,7 +26,9 @@
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5"><el-button type="primary" plain icon="Plus" v-hasPermi="['bonded:out:add']" @click="handleAdd">新增</el-button></el-col>
     </el-row>
-    <el-table v-loading="loading" :data="rows" @filter-change="onFilterChange">
+    <br-table-skeleton v-if="firstLoading" :rows="6" :cols="8" />
+    <el-table v-else v-loading="loading" :data="rows" @filter-change="onFilterChange">
+      <template #empty><br-empty description="暂无出库单" action-text="新增出库单" @action="handleAdd" /></template>
       <el-table-column label="出库单号" prop="outboundNo" width="160" align="center">
         <template #default="s"><el-link type="primary" :underline="false" @click="handleDetail(s.row)">{{ s.row.outboundNo }}</el-link></template>
       </el-table-column>
@@ -46,17 +49,13 @@
       <el-table-column label="执行策略" width="90" align="center">
         <template #default="s"><el-tag size="small" :type="{ '1': 'primary', '2': 'warning', '3': 'danger' }[s.row.executeType] || 'info'">{{ { '1': '备案', '2': '变更', '3': '作废' }[s.row.executeType] || '-' }}</el-tag></template>
       </el-table-column>
-      <el-table-column width="120" align="center" column-key="docStatus" :filters="docStatusFilters">
+      <el-table-column width="130" align="center" column-key="docStatus" :filters="docStatusFilters">
         <template #header><StatusHelp title="单据状态" :help="docStatusHelp" /></template>
-        <template #default="s">
-          <el-tag :type="docStatusType(s.row.docStatus, s.row.customsStatus)" :icon="docStatusIcon(s.row.docStatus, s.row.customsStatus)">
-            {{ docStatusLabel(s.row.docStatus, s.row.customsStatus) }}
-          </el-tag>
-        </template>
+        <template #default="s"><br-status-tag kind="doc" :code="s.row.docStatus" :secondary="s.row.customsStatus" /></template>
       </el-table-column>
       <el-table-column width="160" align="center" column-key="customsStatus" :filters="customsFilters">
-        <template #header><StatusHelp title="海关状态" :help="customsStatusHelp" color="#0891b2" /></template>
-        <template #default="s"><el-tag :type="cstType(s.row.customsStatus)" :icon="cstIcon(s.row.customsStatus)" :title="cstDesc(s.row.customsStatus)" :class="s.row.stale ? 'cst-stale' : ''" style="cursor:pointer" @click="openReceipt(s.row)">{{ cstLabel(s.row.customsStatus) }}{{ s.row.stale ? ' · 超时' : '' }}</el-tag></template>
+        <template #header><StatusHelp title="海关状态" :help="customsStatusHelp" /></template>
+        <template #default="s"><br-status-tag kind="customs" :code="s.row.customsStatus" :stale="s.row.stale" clickable @click="openReceipt(s.row)" /></template>
       </el-table-column>
       <el-table-column label="操作" width="300" align="center" fixed="right">
         <template #default="s">
@@ -76,12 +75,15 @@
 <script setup name="Outbound">
 import { listOutbound, delOutbound, declareOutbound } from '@/api/bonded/biz'
 import StatusHelp from '../components/StatusHelp.vue'
-import { cstLabel, cstType, cstIcon, cstDesc, customsStatusMap, docStatusLabel, docStatusOptions, docStatusType, docStatusIcon, docStatusHelp, customsStatusHelp, outboundBusiTypes as busiTypes, allowedExecTypes, fmtTimeShort, fmtTimeFull, enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
+import BrStatusTag from '../components/BrStatusTag.vue'
+import { cstLabel, customsStatusMap, docStatusOptions, docStatusHelp, customsStatusHelp, outboundBusiTypes as busiTypes, allowedExecTypes, fmtTimeShort, fmtTimeFull, enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
 import DeclareReceiptDialog from '../components/DeclareReceiptDialog.vue'
 import { useMaterialCache } from '@/composables/useMaterialCache'
 const { proxy } = getCurrentInstance()
 const router = useRouter()
 const rows = ref([]); const loading = ref(false); const total = ref(0)
+// 首次进页显示骨架，之后的查询/翻页沿用表格转圈（避免近即时操作闪烁）
+const firstLoading = ref(true)
 // 行内申报按钮联动：按单据状态决定是否显示 变更(2)/作废(3)；首报由保存时自动申报/批量补报承担
 const canExec = (row, t) => allowedExecTypes(row).includes(t)
 const { load: loadMaterialCache, cdOf } = useMaterialCache()
@@ -92,7 +94,7 @@ const docStatusFilters = enumToFilters(docStatusOptions)
 const customsFilters = enumToFilters(customsStatusMap)
 const queryParams = reactive({ pageNum: 1, pageSize: 10, outboundNo: null, busiType: [], docStatus: [], customsStatus: [] })
 
-function getList() { loading.value = true; listOutbound(packListQuery(queryParams)).then(r => { rows.value = r.rows; total.value = r.total; loading.value = false }) }
+function getList() { loading.value = true; listOutbound(packListQuery(queryParams)).then(r => { rows.value = r.rows; total.value = r.total; loading.value = false; firstLoading.value = false }) }
 function handleQuery() { queryParams.pageNum = 1; getList() }
 function onFilterChange(filters) { applyFilterChange(queryParams, filters); handleQuery() }
 function resetQuery() {
@@ -155,12 +157,3 @@ onActivated(() => {
 
 getList()
 </script>
-
-<style scoped>
-/* 海关状态=10 已同步镜像 超时派生标红（不改库值，提醒打开客户端采集） */
-.cst-stale {
-  border: 1px dashed var(--el-color-danger);
-  color: var(--el-color-danger);
-  background: var(--el-color-danger-light-9);
-}
-</style>

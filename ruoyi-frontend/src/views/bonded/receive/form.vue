@@ -46,7 +46,7 @@
             <el-table-column label="规格型号" width="130" show-overflow-tooltip><template #default="s">{{ itemSpec(s.row) }}</template></el-table-column align="center">
             <el-table-column label="是否保税" width="90" align="center"><template #default="s">{{ itemBonded(s.row) }}</template></el-table-column>
             <el-table-column label="计量单位" width="100" align="center"><template #default="s">{{ itemUnit(s.row) }}</template></el-table-column>
-            <el-table-column label="数量" width="110" align="center"><template #default="s">{{ s.row.materialNum ?? '-' }}</template></el-table-column>
+            <el-table-column label="数量" width="110" align="right" class-name="num-cell"><template #default="s">{{ s.row.materialNum ?? '-' }}</template></el-table-column>
             <el-table-column label="说明" width="170" show-overflow-tooltip><template #default="s"><span v-if="isServiceFee(s.row)" class="text-muted">系统自动生成，数量 0.1</span></template></el-table-column align="center">
             <el-table-column label="操作" width="110" align="center" fixed="right">
               <template #default="s">
@@ -65,7 +65,7 @@
       </el-row>
     </el-card>
     <!-- 收料明细编辑弹窗 -->
-    <el-dialog v-model="itemDialogVisible" :title="editingIndex >= 0 ? '编辑收料明细' : '添加收料明细'" width="760px" append-to-body destroy-on-close>
+    <el-dialog v-model="itemDialogVisible" class="br-dialog" :title="editingIndex >= 0 ? '编辑收料明细' : '添加收料明细'" width="760px" append-to-body destroy-on-close :close-on-click-modal="false">
       <el-form ref="itemFormRef" :model="itemForm" :rules="itemRules" label-width="120px">
         <el-row>
           <el-col :span="12">

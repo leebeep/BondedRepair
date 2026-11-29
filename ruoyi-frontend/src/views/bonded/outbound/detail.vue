@@ -15,12 +15,10 @@
         <el-descriptions-item label="核扣记录编号">{{ form.calculatingRecordNo }}</el-descriptions-item>
         <el-descriptions-item label="出库时间">{{ form.inOutTime }}</el-descriptions-item>
         <el-descriptions-item label="单据状态">
-          <el-tag :type="docStatusType(form.docStatus, form.customsStatus)">
-            {{ docStatusLabel(form.docStatus, form.customsStatus) }}
-          </el-tag>
+          <br-status-tag kind="doc" :code="form.docStatus" :secondary="form.customsStatus" />
         </el-descriptions-item>
         <el-descriptions-item label="海关状态">
-          <el-tag :type="cstType(form.customsStatus)">{{ cstLabel(form.customsStatus) }}</el-tag>
+          <br-status-tag kind="customs" :code="form.customsStatus" clickable @click="openReceipt(form)" />
         </el-descriptions-item>
         <el-descriptions-item label="预录入编号">{{ form.lastUuid || '-' }}</el-descriptions-item>
       </el-descriptions>
@@ -40,10 +38,10 @@
         </el-table-column>
         <el-table-column label="来源单号" prop="goodsSourceNo" width="150" align="center"/>
         <el-table-column label="计量单位" width="110" align="center"><template #default="s">{{ itemUnit(s.row) }}</template></el-table-column>
-        <el-table-column label="出库数量" width="110" align="center">
+        <el-table-column label="出库数量" width="110" align="right" class-name="num-cell">
           <template #default="s">{{ fmtThousand(s.row.deliveryCnt) }}</template>
         </el-table-column>
-        <el-table-column label="单价" width="110" align="center">
+        <el-table-column label="单价" width="110" align="right" class-name="num-cell">
           <template #default="s">{{ fmtThousand(s.row.price) }}</template>
         </el-table-column>
         <el-table-column label="币制" width="110" align="center">
@@ -55,13 +53,16 @@
     <el-row justify="end" class="mt16">
       <el-button @click="cancel">返 回</el-button>
     </el-row>
+    <DeclareReceiptDialog v-model="receiptVisible" biz-table="br_outbound" :biz-id="receiptBizId" :biz-no="receiptBizNo" />
   </div>
 </template>
 
 <script setup name="OutboundDetail">
 import { getOutbound } from '@/api/bonded/biz'
 import { listMaterial } from '@/api/bonded/material'
-import { cstLabel, cstType, docStatusLabel, docStatusType, outboundBusiTypes as busiTypes, fmtThousand } from '@/utils/bonded'
+import BrStatusTag from '../components/BrStatusTag.vue'
+import DeclareReceiptDialog from '../components/DeclareReceiptDialog.vue'
+import { outboundBusiTypes as busiTypes, fmtThousand } from '@/utils/bonded'
 import { useMaterialCache } from '@/composables/useMaterialCache'
 import { currencyLabel } from '@/utils/customsDict'
 import { customsUnitLabel } from '@/utils/customsUnits'
@@ -107,6 +108,16 @@ Promise.all([
   form.value = r1.data
   loading.value = false
 })
+
+// 回执详情弹窗（只读）：与出库列表页同一入口口径
+const receiptVisible = ref(false)
+const receiptBizId = ref(null)
+const receiptBizNo = ref('')
+function openReceipt(row) {
+  receiptBizId.value = row.id
+  receiptBizNo.value = row.outboundNo
+  receiptVisible.value = true
+}
 
 function cancel() {
   proxy.$tab.closeOpenPage({ path: '/bonded/outbound' })

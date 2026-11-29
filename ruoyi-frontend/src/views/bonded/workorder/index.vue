@@ -1,5 +1,6 @@
 <template>
   <div class="p2">
+    <page-header title="维修工单" description="维修工单：关联发料/收料与结案，工单号自动生成" />
     <el-form :inline="true" :model="queryParams" class="mb8">
       <el-form-item label="工单号"><el-input v-model="queryParams.workNo" placeholder="模糊查询" clearable style="width: 180px" @keyup.enter="handleQuery" /></el-form-item>
       <el-form-item label="状态">
@@ -15,7 +16,9 @@
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5"><el-button type="primary" plain icon="Plus" v-hasPermi="['bonded:wo:add']" @click="handleAdd">新建工单</el-button></el-col>
     </el-row>
-    <el-table v-loading="loading" :data="rows" @filter-change="onFilterChange">
+    <br-table-skeleton v-if="firstLoading" :rows="6" :cols="8" />
+    <el-table v-else v-loading="loading" :data="rows" @filter-change="onFilterChange">
+      <template #empty><br-empty description="暂无工单" action-text="新建工单" @action="handleAdd" /></template>
       <el-table-column label="工单号" prop="workNo" width="160" align="center">
         <template #default="s"><el-link type="primary" :underline="false" @click="handleDetail(s.row)">{{ s.row.workNo }}</el-link></template>
       </el-table-column>
@@ -25,8 +28,8 @@
           <el-tag :type="woStatusMap[s.row.orderStatus]?.type || 'info'">{{ woStatusMap[s.row.orderStatus]?.label || s.row.orderStatus }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="发料合计" width="110" align="center"><template #default="s">{{ fmt(s.row.issuedQty) }}</template></el-table-column>
-      <el-table-column label="收回合计" width="110" align="center"><template #default="s">{{ fmt(s.row.receivedQty) }}</template></el-table-column>
+      <el-table-column label="发料合计" width="110" align="right" class-name="num-cell"><template #default="s">{{ fmt(s.row.issuedQty) }}</template></el-table-column>
+      <el-table-column label="收回合计" width="110" align="right" class-name="num-cell"><template #default="s">{{ fmt(s.row.receivedQty) }}</template></el-table-column>
       <el-table-column label="维修服务费" width="140" align="center">
         <template #default="s">{{ s.row.serviceFee != null && Number(s.row.serviceFee) > 0 ? s.row.serviceFee + '（' + (s.row.currency || '-') + '）' : '—' }}</template>
       </el-table-column>
@@ -47,7 +50,7 @@
     <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
 
     <!-- 新建/编辑弹窗 -->
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="520px" append-to-body destroy-on-close>
+    <el-dialog v-model="dialogVisible" class="br-dialog" :title="dialogTitle" width="520px" append-to-body destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
         <el-form-item label="工单号" prop="workNo">
           <el-input v-model="form.workNo" :disabled="!!form.id" placeholder="已自动生成，可修改" />
@@ -74,10 +77,12 @@ const router = useRouter()
 const statusFilters = enumToFilters(woStatusMap)
 
 const rows = ref([]); const loading = ref(false); const total = ref(0)
+// 首次进页显示骨架，之后的查询/翻页沿用表格转圈（避免近即时操作闪烁）
+const firstLoading = ref(true)
 const queryParams = reactive({ pageNum: 1, pageSize: 10, workNo: null, orderStatus: [] })
 function fmt(v) { const n = Number(v); return Number.isFinite(n) && n !== 0 ? parseFloat(n.toFixed(6)) : (n === 0 ? '0' : '-') }
 
-function getList() { loading.value = true; listWorkOrder(packListQuery(queryParams)).then(r => { rows.value = r.rows; total.value = r.total; loading.value = false }) }
+function getList() { loading.value = true; listWorkOrder(packListQuery(queryParams)).then(r => { rows.value = r.rows; total.value = r.total; loading.value = false; firstLoading.value = false }) }
 function handleQuery() { queryParams.pageNum = 1; getList() }
 function onFilterChange(filters) { applyFilterChange(queryParams, filters); handleQuery() }
 function resetQuery() {

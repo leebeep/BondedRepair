@@ -1,21 +1,23 @@
 <template>
-  <span>{{ title }}<el-tooltip raw-content :content="html" placement="top" effect="light" popper-class="status-help-popper">
-    <el-icon class="status-help" :style="{ background: color }"><QuestionFilled /></el-icon>
+  <span class="sh-cell">{{ title }}<el-tooltip ref="tipRef" raw-content :content="html" placement="top" effect="light" popper-class="status-help-popper" :trigger="['hover', 'click']">
+    <span class="status-help" tabindex="0" role="button" :aria-label="`查看${title}说明`" @keydown.enter.prevent="openTip" @keydown.space.prevent="openTip">?</span>
   </el-tooltip></span>
 </template>
 
 <script setup name="StatusHelp">
 import { computed } from 'vue'
-import { QuestionFilled } from '@element-plus/icons-vue'
-// 列头状态帮助：问号图标 + 悬浮释义。help 支持两种形态：
+// 列头状态帮助：「说明」文字入口 + 悬浮/点击/键盘释义。help 支持两种形态：
 // 1) 结构化对象 { intro, items: [{ code, label, desc, type }], note }（utils/bonded.js 的 *Help 文案）
 //    逐行排版：徽标色与列表 el-tag 对应，弹层固定宽度不再横向拉宽
 // 2) 多行纯文本（兜底，按行分段）
+// 入口用自绘描边圆环 + 文字问号，不用 QuestionFilled：该图标本体是填满视口的实心圆盘
+// （单 path 3 子路径，问号为反向镂空），叠任何底色都会画成「白盘 + 灰 ?」、方底四角外漏。
 const props = defineProps({
   title: { type: String, default: '' },
-  help: { type: [Object, String], default: '' },
-  color: { type: String, default: '#64748b' }
+  help: { type: [Object, String], default: '' }
 })
+const tipRef = ref(null)
+const openTip = () => tipRef.value?.onOpen()
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 // 徽标配色取 element-plus 语义色变量，与 el-tag 的 type 色一致
 const badgeStyle = t => {
@@ -41,15 +43,49 @@ const html = computed(() => {
 </script>
 
 <style scoped>
+/* 标题与入口同行居中对齐（原 vertical-align 负值会让图标沉半格） */
+.sh-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
 .status-help {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 15px;
   height: 15px;
+  /* 表头底色是 --br-hover(#f1f5f9)，用 --br-border(#e8ecf1) 画环几乎看不见，取 muted 的 45% */
+  border: 1px solid rgba(92, 107, 128, .45);
+  border-color: color-mix(in srgb, var(--br-muted, #5c6b80) 45%, transparent);
   border-radius: 50%;
-  color: #fff;
+  background: transparent;
+  color: var(--br-muted, #5c6b80);
   font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
   cursor: help;
-  margin-left: 5px;
-  vertical-align: -3px;
+  transition: color .15s ease, border-color .15s ease, background-color .15s ease;
+}
+/* 视觉圆环 15px（与原问号点同占宽），热区四周外扩至 25px 满足可点击尺寸 */
+.status-help::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+}
+.status-help:hover,
+.status-help:focus-visible {
+  border-color: var(--el-color-primary);
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+}
+.status-help:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 1px;
 }
 </style>
 

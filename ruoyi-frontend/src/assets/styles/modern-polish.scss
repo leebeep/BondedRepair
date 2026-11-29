@@ -12,6 +12,8 @@
   --br-text: #1e293b;
   --br-muted: #64748b;
   --br-hover: #f1f5f9;
+  /* muted 文本对比度：#f6f8fb 底上 4.47:1 不达 AA，收深一档后 5.1:1（白底 5.4:1） */
+  --br-muted: #5c6b80;
 
   /* 间距刻度 */
   --br-space-1: 4px;
@@ -75,6 +77,11 @@ html.dark {
   }
 }
 
+/* ---------- 数值列：等宽数字（对齐由列属性 align="right" 决定） ---------- */
+.el-table .num-cell {
+  font-variant-numeric: tabular-nums;
+}
+
 /* 搜索/工具行间距统一 */
 .el-form--inline .el-form-item {
   margin-right: var(--br-space-3);
@@ -124,6 +131,17 @@ html.dark {
     border-bottom: 1px solid var(--br-border);
     margin-right: 0;
     padding-bottom: 14px;
+  }
+}
+
+/* 业务弹窗统一规范：宽度不超视口、内容超出时弹窗内部滚动而非撑高页面
+   （el-dialog 宽度写在行内自定义属性 --el-dialog-width 上，此处取 min 收敛） */
+.br-dialog {
+  width: min(var(--el-dialog-width, 50%), 92vw);
+
+  .el-dialog__body {
+    max-height: 60vh;
+    overflow-y: auto;
   }
 }
 

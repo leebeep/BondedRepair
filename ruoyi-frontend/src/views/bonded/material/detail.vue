@@ -23,14 +23,10 @@
         <el-descriptions-item label="货物净重">{{ form.totalNetWt }}</el-descriptions-item>
         <el-descriptions-item label="征免方式">{{ dutyLabel(form.dutyMode) }}</el-descriptions-item>
         <el-descriptions-item label="备案状态">
-          <el-tag :type="['info', 'warning', 'success', 'danger'][form.declareStatus] || 'info'">
-            {{ { '0': '未申报', '1': '已申报', '2': '通过', '3': '退单' }[form.declareStatus] || form.declareStatus }}
-          </el-tag>
+          <br-status-tag kind="declare" :code="form.declareStatus" />
         </el-descriptions-item>
         <el-descriptions-item label="海关状态">
-          <el-tag :type="customsStatusMap[form.customsStatus]?.type || 'info'">
-            {{ customsStatusMap[form.customsStatus]?.label || form.customsStatus }}
-          </el-tag>
+          <br-status-tag kind="customs" :code="form.customsStatus" />
         </el-descriptions-item>
         <el-descriptions-item label="预录入编号">{{ form.uuid }}</el-descriptions-item>
         <el-descriptions-item label="备注" :span="2">{{ form.remark }}</el-descriptions-item>
@@ -46,6 +42,7 @@
 import { getMaterial } from '@/api/bonded/material'
 import { customsUnitLabel } from '@/utils/customsUnits'
 import { dutyModeLabel } from '@/utils/customsDict'
+import BrStatusTag from '../components/BrStatusTag.vue'
 
 const { proxy } = getCurrentInstance()
 const route = useRoute()
@@ -64,19 +61,6 @@ const markTypeOptions = [
   { value: '8', label: '维修服务费' }
 ]
 
-const customsStatusMap = {
-  '00': { label: '未申报', type: 'info' },
-  '10': { label: '待采集', type: 'primary' },
-  '20': { label: '已采集', type: 'primary' },
-  '90': { label: '采集超时', type: 'danger' },
-  '21': { label: '申报中', type: 'warning' },
-  '2Y': { label: '入库成功', type: 'success' },
-  '2N': { label: '入库失败', type: 'danger' },
-  '22': { label: '通过', type: 'success' },
-  '23': { label: '转人工', type: 'warning' },
-  '24': { label: '退单', type: 'danger' },
-  '29': { label: '已作废', type: 'info' }
-}
 
 const dutyMap = {
   '1': '1-照章征税', '2': '2-折半征税', '3': '3-全免', '4': '4-特案', '5': '5-免税',

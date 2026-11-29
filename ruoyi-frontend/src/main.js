@@ -43,6 +43,10 @@ import ImageUpload from "@/components/ImageUpload"
 import ImagePreview from "@/components/ImagePreview"
 // 字典标签组件
 import DictTag from '@/components/DictTag'
+// 体验组件：表格骨架屏 / 空状态 / 列表页头
+import BrTableSkeleton from '@/components/BrTableSkeleton'
+import BrEmpty from '@/components/BrEmpty'
+import BrPageHeader from '@/components/PageHeader'
 
 const app = createApp(App)
 
@@ -65,6 +69,9 @@ app.component('ImageUpload', ImageUpload)
 app.component('ImagePreview', ImagePreview)
 app.component('RightToolbar', RightToolbar)
 app.component('Editor', Editor)
+app.component('BrTableSkeleton', BrTableSkeleton)
+app.component('BrEmpty', BrEmpty)
+app.component('PageHeader', BrPageHeader)
 
 app.use(router)
 app.use(store)

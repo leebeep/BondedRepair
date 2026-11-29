@@ -9,12 +9,10 @@
         <el-descriptions-item label="维修工单号">{{ form.workNo }}</el-descriptions-item>
         <el-descriptions-item label="发料日期">{{ form.issueTime }}</el-descriptions-item>
         <el-descriptions-item label="单据状态">
-          <el-tag :type="docStatusType(form.docStatus, form.customsStatus)">
-            {{ docStatusLabel(form.docStatus, form.customsStatus) }}
-          </el-tag>
+          <br-status-tag kind="doc" :code="form.docStatus" :secondary="form.customsStatus" />
         </el-descriptions-item>
         <el-descriptions-item label="海关状态">
-          <el-tag :type="cstType(form.customsStatus)">{{ cstLabel(form.customsStatus) }}</el-tag>
+          <br-status-tag kind="customs" :code="form.customsStatus" clickable @click="openReceipt(form)" />
         </el-descriptions-item>
         <el-descriptions-item label="预录入编号">{{ form.lastUuid || '-' }}</el-descriptions-item>
       </el-descriptions>
@@ -34,10 +32,10 @@
         </el-table-column>
         <el-table-column label="来源单号" prop="goodsSourceNo" width="180" align="center"/>
         <el-table-column label="计量单位" width="110" align="center"><template #default="s">{{ itemUnit(s.row) }}</template></el-table-column>
-        <el-table-column label="发料数量" width="120" align="center">
+        <el-table-column label="发料数量" width="120" align="right" class-name="num-cell">
           <template #default="s">{{ fmtThousand(s.row.issueQty) }}</template>
         </el-table-column>
-        <el-table-column label="单价" width="120" align="center">
+        <el-table-column label="单价" width="120" align="right" class-name="num-cell">
           <template #default="s">{{ fmtThousand(s.row.price) }}</template>
         </el-table-column>
       </el-table>
@@ -45,12 +43,15 @@
     <el-row justify="end" class="mt16">
       <el-button @click="cancel">返 回</el-button>
     </el-row>
+    <DeclareReceiptDialog v-model="receiptVisible" biz-table="br_issue" :biz-id="receiptBizId" :biz-no="receiptBizNo" />
   </div>
 </template>
 
 <script setup name="IssueDetail">
 import { getIssue } from '@/api/bonded/biz'
-import { cstLabel, cstType, docStatusLabel, docStatusType, fmtThousand } from '@/utils/bonded'
+import BrStatusTag from '../components/BrStatusTag.vue'
+import DeclareReceiptDialog from '../components/DeclareReceiptDialog.vue'
+import { fmtThousand } from '@/utils/bonded'
 import { useMaterialCache } from '@/composables/useMaterialCache'
 import { customsUnitLabel } from '@/utils/customsUnits'
 
@@ -91,6 +92,16 @@ Promise.all([
   form.value = r1.data
   loading.value = false
 })
+
+// 回执详情弹窗（只读）：与发料列表页同一入口口径
+const receiptVisible = ref(false)
+const receiptBizId = ref(null)
+const receiptBizNo = ref('')
+function openReceipt(row) {
+  receiptBizId.value = row.id
+  receiptBizNo.value = row.issueNo
+  receiptVisible.value = true
+}
 
 function cancel() {
   proxy.$tab.closeOpenPage({ path: '/bonded/issue' })

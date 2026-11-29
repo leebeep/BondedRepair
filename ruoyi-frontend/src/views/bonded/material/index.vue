@@ -1,5 +1,6 @@
 <template>
   <div class="p2">
+    <page-header title="物料清单" description="保税物料档案：维护编号属性，申报写入海关镜像库" />
     <el-card shadow="never" class="mb8">
       <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="90px">
         <el-form-item label="物料编号" prop="materialCd">
@@ -35,7 +36,9 @@
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table v-loading="loading" :data="materialList" @filter-change="onFilterChange">
+    <br-table-skeleton v-if="firstLoading" :rows="6" :cols="8" />
+    <el-table v-else v-loading="loading" :data="materialList" @filter-change="onFilterChange">
+      <template #empty><br-empty description="暂无物料" action-text="新增物料" @action="handleAdd" /></template>
       <el-table-column label="物料编号" prop="materialCd" width="140" show-overflow-tooltip align="center">
         <template #default="scope"><el-link type="primary" :underline="false" @click="handleDetail(scope.row)">{{ scope.row.materialCd }}</el-link></template>
       </el-table-column>
@@ -63,20 +66,16 @@
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column width="110" align="center" column-key="declareStatus" :filters="declareStatusFilters">
+      <el-table-column width="130" align="center" column-key="declareStatus" :filters="declareStatusFilters">
         <template #header><StatusHelp title="备案状态" :help="declareStatusHelp" /></template>
         <template #default="scope">
-          <el-tag :type="declareStatusType(scope.row.declareStatus)" :icon="declareStatusIcon(scope.row.declareStatus)" :title="declareStatusMap[scope.row.declareStatus]?.desc || ''">
-            {{ declareStatusLabel(scope.row.declareStatus) }}
-          </el-tag>
+          <br-status-tag kind="declare" :code="scope.row.declareStatus" />
         </template>
       </el-table-column>
       <el-table-column width="160" align="center" column-key="customsStatus" :filters="customsFilters">
-        <template #header><StatusHelp title="海关状态" :help="customsStatusHelp" color="#0891b2" /></template>
+        <template #header><StatusHelp title="海关状态" :help="customsStatusHelp" /></template>
         <template #default="scope">
-          <el-tag :type="customsStatusMap[scope.row.customsStatus]?.type || 'info'" :icon="cstIcon(scope.row.customsStatus)" :title="cstDesc(scope.row.customsStatus)" :class="scope.row.stale ? 'cst-stale' : ''">
-            {{ customsStatusMap[scope.row.customsStatus]?.label || scope.row.customsStatus }}{{ scope.row.stale ? ' · 超时' : '' }}
-          </el-tag>
+          <br-status-tag kind="customs" :code="scope.row.customsStatus" :stale="scope.row.stale" />
         </template>
       </el-table-column>
       <el-table-column label="创建时间" width="140" align="center">
@@ -103,8 +102,9 @@
 import { listMaterial, delMaterial, declareMaterial } from '@/api/bonded/material'
 import { customsUnitLabel } from '@/utils/customsUnits'
 import StatusHelp from '../components/StatusHelp.vue'
-import { materialMarkTypes as markTypeOptions, cstIcon, cstLabel, customsStatusMap, cstDesc, customsStatusHelp, fmtTimeShort, fmtTimeFull,
-  declareStatusMap, declareStatusLabel, declareStatusType, declareStatusIcon, declareStatusHelp,
+import BrStatusTag from '../components/BrStatusTag.vue'
+import { materialMarkTypes as markTypeOptions, cstLabel, customsStatusMap, customsStatusHelp, fmtTimeShort, fmtTimeFull,
+  declareStatusHelp,
   enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
 
 const { proxy } = getCurrentInstance()
@@ -114,6 +114,8 @@ const materialList = ref([])
 const loading = ref(true)
 const showSearch = ref(true)
 const total = ref(0)
+// 首次进页显示骨架，之后的查询/翻页沿用表格转圈（避免近即时操作闪烁）
+const firstLoading = ref(true)
 
 const markTypeFilters = enumToFilters(markTypeOptions)
 const gTypeFilters = enumToFilters([{ value: 'I', label: '料件' }, { value: 'E', label: '成品' }, { value: 'S', label: '半成品' }])
@@ -148,6 +150,7 @@ function getList() {
     materialList.value = res.rows
     total.value = res.total
     loading.value = false
+    firstLoading.value = false
   })
 }
 
@@ -220,12 +223,3 @@ onActivated(() => {
 
 getList()
 </script>
-
-<style scoped>
-/* 海关状态=10 已同步镜像 超时派生标红（不改库值，提醒打开客户端采集） */
-.cst-stale {
-  border: 1px dashed var(--el-color-danger);
-  color: var(--el-color-danger);
-  background: var(--el-color-danger-light-9);
-}
-</style>

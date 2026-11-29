@@ -1,5 +1,6 @@
 <template>
   <div class="p2">
+    <page-header title="申报看板" description="申报流水与回执采集状态：按单据查看申报记录与回执时间线" />
     <!-- 自动申报开关 + 补偿操作 -->
     <el-card shadow="never" class="mb16">
       <div class="switch-bar">
@@ -128,7 +129,9 @@
       <el-form-item><el-button type="primary" icon="Search" @click="getLogs">查询</el-button></el-form-item>
     </el-form>
 
-    <el-table v-loading="loading" :data="logs" @filter-change="onFilterChange">
+    <br-table-skeleton v-if="firstLoading" :rows="6" :cols="8" />
+    <el-table v-else v-loading="loading" :data="logs" @filter-change="onFilterChange">
+      <template #empty><br-empty description="暂无申报记录" /></template>
       <el-table-column label="报文类型" prop="bizType" width="100" align="center" column-key="bizType" :filters="bizTypeFilters" />
       <el-table-column label="单证类型" width="130" align="center">
         <template #default="s">{{ bizLabel(s.row.bizType) }}</template>
@@ -152,7 +155,7 @@
       </el-table-column>
       <el-table-column width="130" align="center" column-key="resultStatus" :filters="resultStatusFilters">
         <template #header><StatusHelp title="回执状态" :help="receiptStatusHelp" /></template>
-        <template #default="s"><el-tag :type="declResultType(s.row.resultStatus || 'PENDING')" :icon="declResultIcon(s.row.resultStatus)">{{ declResultLabel(s.row.resultStatus || 'PENDING') }}</el-tag></template>
+        <template #default="s"><br-status-tag kind="result" :code="s.row.resultStatus" /></template>
       </el-table-column>
       <el-table-column label="回执时间" width="150" align="center">
         <template #default="s">
@@ -170,21 +173,8 @@
     </el-table>
     <pagination v-show="logTotal > 0" :total="logTotal" v-model:page="logQuery.pageNum" v-model:limit="logQuery.pageSize" @pagination="getLogs" />
 
-    <!-- 回执详情弹窗 -->
-    <el-dialog v-model="receiptOpen" title="回执详情" width="640px" append-to-body>
-      <el-descriptions :column="2" border size="small">
-        <el-descriptions-item label="报文类型">{{ receiptRow?.bizType }}</el-descriptions-item>
-        <el-descriptions-item label="执行类型">{{ { '1': '备案', '2': '变更', '3': '作废' }[receiptRow?.executeType] || receiptRow?.executeType || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="单证类型">{{ bizLabel(receiptRow?.bizType) }}</el-descriptions-item>
-        <el-descriptions-item label="单证编号">{{ receiptRow?.bizNo || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="预录入编号">{{ receiptRow?.uuid || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="回执状态"><el-tag :type="declResultType(receiptRow?.resultStatus || 'PENDING')">{{ declResultLabel(receiptRow?.resultStatus || 'PENDING') }}</el-tag></el-descriptions-item>
-        <el-descriptions-item label="申报时间">{{ fmtTime(receiptRow?.createTime) }}</el-descriptions-item>
-        <el-descriptions-item label="回执时间">{{ receiptRow?.resultTime ? fmtTime(receiptRow.resultTime) : '-' }}</el-descriptions-item>
-      </el-descriptions>
-      <div class="msg-title">回执消息</div>
-      <div class="msg-box">{{ receiptRow?.msg || '（无回执消息）' }}</div>
-    </el-dialog>
+    <!-- 回执详情：复用业务列表页同一弹窗组件（含回执时间线），focus-id 定位当前条 -->
+    <DeclareReceiptDialog v-model="receiptOpen" :biz-table="receiptRow?.bizTable" :biz-id="receiptRow?.bizId" :biz-no="receiptRow?.bizNo" :focus-id="receiptRow?.id" />
     </div>
   </div>
 </template>
@@ -193,12 +183,16 @@
 import { declareBoard, listDeclareLog, getPushSwitch, setPushSwitch, pushPending, queryReceipt, queryStatus, syncBoard as fetchSyncBoard } from '@/api/bonded/biz'
 import { declareBizTypes as bizTypes, declareResultMap, declResultLabel, declResultType, declResultIcon, receiptStatusHelp, fmtTimeShort, fmtTimeFull, enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
 import StatusHelp from '../components/StatusHelp.vue'
+import BrStatusTag from '../components/BrStatusTag.vue'
+import DeclareReceiptDialog from '../components/DeclareReceiptDialog.vue'
 import useUserStore from '@/store/modules/user'
 import { ElMessage } from 'element-plus'
 
 const board = ref({})
 const activeTab = ref('logs')
 const logs = ref([]); const loading = ref(false); const logTotal = ref(0)
+// 首次进页显示骨架，之后的查询/翻页沿用表格转圈（避免近即时操作闪烁）
+const firstLoading = ref(true)
 const logQuery = reactive({ pageNum: 1, pageSize: 10, bizType: [], resultStatus: [], bizNo: null, uuid: null, executeType: [] })
 const logDateRange = ref([])
 
@@ -224,9 +218,6 @@ function goDoc(row) { const base = docRouteMap[row.bizType]; if (base && row.biz
 const receiptOpen = ref(false)
 const receiptRow = ref(null)
 function openReceipt(row) { receiptRow.value = row; receiptOpen.value = true }
-
-// 时间展示（去掉毫秒）
-function fmtTime(t) { return t ? String(t).replace('T', ' ').slice(0, 19) : '-' }
 
 // 自动申报开关
 const autoPush = ref(false)
@@ -286,7 +277,7 @@ function getSyncBoard() {
 function getLogs() {
   loading.value = true
   const [beginTime, endTime] = logDateRange.value || []
-  listDeclareLog({ ...packListQuery(logQuery), beginTime: beginTime || null, endTime: endTime || null }).then(r => { logs.value = r.rows; logTotal.value = r.total; loading.value = false })
+  listDeclareLog({ ...packListQuery(logQuery), beginTime: beginTime || null, endTime: endTime || null }).then(r => { logs.value = r.rows; logTotal.value = r.total; loading.value = false; firstLoading.value = false })
 }
 
 // 表头列筛选（远端）：勾选值写入 logQuery 对应 xxxList，按全量数据过滤
@@ -346,8 +337,6 @@ setInterval(() => { getBoard(); getSyncBoard(); getQueryStatus() }, 60000)
 .flow-tag { float: right; font-size: 11px; color: var(--el-text-color-secondary); font-weight: normal; }
 .flow-tag.sync { color: var(--el-color-primary); }
 .flow-tag.rcv { color: var(--el-color-success); margin-left: 8px; }
-.msg-title { font-weight: 600; margin: 12px 0 6px; }
-.msg-box { background: var(--el-fill-color-light); border: 1px solid var(--el-border-color-lighter); border-radius: 4px; padding: 10px 12px; font-size: 13px; line-height: 1.6; word-break: break-all; white-space: pre-wrap; min-height: 48px; }
 
 .legend-card :deep(.el-card__body) { padding: 10px 16px; }
 .legend-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }

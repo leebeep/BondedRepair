@@ -14,9 +14,7 @@
         <el-descriptions-item label="规格型号">{{ stock.gModel || '-' }}</el-descriptions-item>
         <el-descriptions-item label="计量单位">{{ customsUnitLabel(stock.calcUnit) }}</el-descriptions-item>
         <el-descriptions-item label="备案状态">
-          <el-tag :type="['info', 'warning', 'success', 'danger'][stock.declareStatus] || 'info'">
-            {{ { '0': '未申报', '1': '已申报', '2': '通过', '3': '退单' }[stock.declareStatus] || stock.declareStatus || '-' }}
-          </el-tag>
+          <br-status-tag kind="declare" :code="stock.declareStatus" />
         </el-descriptions-item>
         <el-descriptions-item label="当前库存">
           <span class="stock-qty">{{ fmtQty(stock.qty) }}</span> {{ customsUnitLabel(stock.calcUnit) }}
@@ -45,7 +43,7 @@
         <el-table-column label="业务环节" width="110" align="center">
           <template #default="s"><el-tag size="small" :type="{ IN: 'success', ISSUE: 'warning', RCV: 'primary', OUT: 'danger' }[s.row.bizType]">{{ bizLabel[s.row.bizType] || s.row.bizType }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="数量" min-width="120" align="center">
+        <el-table-column label="数量" min-width="120" align="right" class-name="num-cell">
           <template #default="s"><span :class="Number(s.row.qty) >= 0 ? 'qty-plus' : 'qty-minus'">{{ fmtQty(s.row.qty) }}</span></template>
         </el-table-column>
         <el-table-column label="计量单位" width="90" align="center">
@@ -68,6 +66,7 @@
 
 <script setup name="StockDetail">
 import { fmtTimeShort, fmtTimeFull } from '@/utils/bonded'
+import BrStatusTag from '../components/BrStatusTag.vue'
 import { listStockLedger, getMaterialStock } from '@/api/bonded/biz'
 import { customsUnitLabel } from '@/utils/customsUnits'
 

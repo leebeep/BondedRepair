@@ -200,6 +200,8 @@ export function allowedExecTypes(row) {
 
 // ===== 展示辅助：状态图标 / 时间短格式 / 数字千分位 =====
 // 状态图标辅助色弱用户区分语义（颜色之外的第二编码）
+// 方案A 口径：图标只承载「语义族」，同一语义族全族同图标；在途/申报中由文案与配色区分，
+// 不再靠 Finished↔Loading 双态（Loading 动效只留给真正在跑的操作按钮）
 export const docStatusIconMap = {
   '01': 'EditPen',
   '03': 'Finished',
@@ -207,21 +209,19 @@ export const docStatusIconMap = {
   '06': 'CircleCloseFilled',
   '07': 'CircleClose'
 }
-export function docStatusIcon(status, customsStatus) {
-  if (status === '03' && declaringCustomsStatus.includes(customsStatus)) return 'Loading'
-  return docStatusIconMap[status] || null
-}
+export function docStatusIcon(status) { return docStatusIconMap[status] || null }
+// 在途（10/20/21/90）统一 Clock；退单（24）与入库失败（2N）统一红叉，回退语义交给操作列「变更」
 export const customsStatusIconMap = {
   '00': 'EditPen',
   '10': 'Clock',
-  '20': 'UploadFilled',
-  '90': 'Timer',
-  '21': 'Loading',
+  '20': 'Clock',
+  '90': 'Clock',
+  '21': 'Clock',
   '2Y': 'CircleCheckFilled',
   '22': 'CircleCheckFilled',
   '2N': 'CircleCloseFilled',
   '23': 'WarningFilled',
-  '24': 'RefreshLeft',
+  '24': 'CircleCloseFilled',
   '29': 'CircleClose'
 }
 export function cstIcon(s) { return customsStatusIconMap[s] || null }
@@ -232,7 +232,7 @@ export const declareResultIconMap = {
   '1': 'CircleCheckFilled',
   N: 'CircleCloseFilled',
   '2': 'WarningFilled',
-  '3': 'RefreshLeft'
+  '3': 'CircleCloseFilled'
 }
 export function declResultIcon(s) { return declareResultIconMap[s || 'PENDING'] || null }
 

@@ -51,15 +51,16 @@
               <template #prefix><svg-icon icon-class="validCode" class="el-input__icon input-icon" /></template>
             </el-input>
             <div class="login-code">
-              <img :src="codeUrl" @click="getCode" class="login-code-img"/>
+              <img :src="codeUrl" alt="验证码" @click="getCode" class="login-code-img"/>
             </div>
           </el-form-item>
-          <el-checkbox v-model="loginForm.rememberMe" style="margin:0px 0px 25px 0px;">记住密码</el-checkbox>
+          <el-checkbox v-model="loginForm.rememberMe" class="login-remember">记住密码</el-checkbox>
           <el-form-item style="width:100%;">
             <el-button
               :loading="loading"
               size="large"
               type="primary"
+              class="login-submit"
               style="width:100%;"
               @click.prevent="handleLogin"
             >
@@ -193,11 +194,11 @@ getCookie()
 /* 顶部品牌 */
 .login-brand {
   position: absolute;
-  top: 24px;
+  top: var(--br-space-5);
   left: 36px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--br-space-3);
   z-index: 2;
   .brand-logo {
     height: 40px;
@@ -253,12 +254,14 @@ getCookie()
 }
 
 .login-form {
-  border-radius: 8px;
+  /* 与全局卡片圆角/边框令牌统一(P10 品牌一致性),阴影克制 */
+  border-radius: var(--br-radius-xl);
+  border: 1px solid var(--br-border);
   background: #ffffff;
-  padding: 32px 36px 20px 36px;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  padding: var(--br-space-6) var(--br-space-6) var(--br-space-5) var(--br-space-6);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
   .panel-title {
-    margin: 0 0 24px 0;
+    margin: 0 0 var(--br-space-5) 0;
     font-size: 16px;
     font-weight: 600;
     color: var(--el-color-primary);
@@ -276,6 +279,9 @@ getCookie()
     margin-left: 0px;
   }
 }
+.login-remember {
+  margin: 0 0 var(--br-space-5) 0;
+}
 .login-code {
   width: 33%;
   height: 40px;
@@ -283,11 +289,21 @@ getCookie()
   img {
     cursor: pointer;
     vertical-align: middle;
+    transition: opacity .15s ease;
+  }
+  img:hover {
+    opacity: .8;
   }
 }
 .login-code-img {
   height: 40px;
-  padding-left: 12px;
+  padding-left: var(--br-space-3);
+}
+/* 提交按钮:沿用既有 :loading 加载反馈(转圈 + 文案切换),仅做视觉稳定,不改点击逻辑 */
+.login-submit {
+  font-weight: 600;
+  letter-spacing: 2px;
+  transition: all .2s ease;
 }
 
 /* 底部版权 */
@@ -318,7 +334,19 @@ html.dark .login {
     url("../assets/images/login-bg.jpg");
   .login-form {
     background: var(--el-bg-color-overlay) !important;
+    border-color: var(--br-border);
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* 动效降级:与全局规范同源 */
+@media (prefers-reduced-motion: reduce) {
+  .login-code img,
+  .login-submit {
+    transition: none;
+  }
+  .login-code img:hover {
+    opacity: 1;
   }
 }
 </style>

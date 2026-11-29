@@ -31,7 +31,7 @@
             <el-table-column label="来源单号" width="180" show-overflow-tooltip><template #default="s">{{ s.row.goodsSourceNo || '-' }}</template></el-table-column align="center">
             <el-table-column label="可用余额" width="100" align="center"><template #default="s">{{ sourceAvailable(s.row) }}</template></el-table-column>
             <el-table-column label="计量单位" width="100" align="center"><template #default="s">{{ itemUnit(s.row) }}</template></el-table-column>
-            <el-table-column label="发料数量" width="110" align="center"><template #default="s">{{ s.row.issueQty ?? '-' }}</template></el-table-column>
+            <el-table-column label="发料数量" width="110" align="right" class-name="num-cell"><template #default="s">{{ s.row.issueQty ?? '-' }}</template></el-table-column>
             <el-table-column label="操作" width="110" align="center" fixed="right">
               <template #default="s">
                 <el-button link type="primary" @click="editItem(s.$index)">编辑</el-button>
@@ -49,7 +49,7 @@
       </el-row>
     </el-card>
     <!-- 发料明细编辑弹窗 -->
-    <el-dialog v-model="itemDialogVisible" :title="editingIndex >= 0 ? '编辑发料明细' : '添加发料明细'" width="760px" append-to-body destroy-on-close>
+    <el-dialog v-model="itemDialogVisible" class="br-dialog" :title="editingIndex >= 0 ? '编辑发料明细' : '添加发料明细'" width="760px" append-to-body destroy-on-close :close-on-click-modal="false">
       <el-form ref="itemFormRef" :model="itemForm" :rules="itemRules" label-width="120px">
         <el-row>
           <el-col :span="12">

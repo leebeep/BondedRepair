@@ -1,5 +1,6 @@
 <template>
   <div class="p2">
+    <page-header title="保税库存" description="按物料汇总的保税结存：企业库存与海关库存对照" />
     <el-form :inline="true" label-width="80px">
       <el-form-item label="物料编号"><el-input v-model="queryParams.materialCd" clearable style="width: 140px" @keyup.enter="getList" /></el-form-item>
       <el-form-item label="物料名称"><el-input v-model="queryParams.materialName" clearable style="width: 150px" @keyup.enter="getList" /></el-form-item>
@@ -19,7 +20,9 @@
       </el-form-item>
     </el-form>
     <!-- 结存汇总视图：每物料一行；台账流水点击物料编号进详情查看 -->
-    <el-table v-loading="loading" :data="rows" @filter-change="onFilterChange">
+    <br-table-skeleton v-if="firstLoading" :rows="6" :cols="8" />
+    <el-table v-else v-loading="loading" :data="rows" @filter-change="onFilterChange">
+      <template #empty><br-empty description="暂无库存记录" /></template>
       <el-table-column type="index" label="序号" width="55" align="center" :index="indexMethod" />
       <el-table-column label="物料编号" prop="materialCd" min-width="150" show-overflow-tooltip align="center">
         <template #default="s"><el-link type="primary" :underline="false" @click="goDetail(s.row.materialId)">{{ s.row.materialCd }}</el-link></template>
@@ -37,10 +40,10 @@
       <el-table-column label="是否保税" width="90" align="center" column-key="isBonded" :filters="isBondedFilters">
         <template #default="s"><el-tag size="small" :type="s.row.isBonded === '1' ? 'primary' : 'info'">{{ s.row.isBonded === '1' ? '保税' : '非保税' }}</el-tag></template>
       </el-table-column>
-      <el-table-column label="企业库存" prop="qty" width="120" align="center">
+      <el-table-column label="企业库存" prop="qty" width="120" align="right" class-name="num-cell">
         <template #default="s"><span :class="{ 'qty-minus': Number(s.row.qty) < 0 }">{{ fmtThousand(s.row.qty) }}</span></template>
       </el-table-column>
-      <el-table-column label="海关库存" prop="customsQty" width="120" align="center">
+      <el-table-column label="海关库存" prop="customsQty" width="120" align="right" class-name="num-cell">
         <template #default="s">
           <el-tooltip content="海关确认口径：按终审通过（海关状态22）的入库/出库单自动计算 = 入库成功累计 − 出库成功累计" placement="top">
             <span>{{ fmtThousand(s.row.customsQty) }}</span>
@@ -71,6 +74,8 @@ const isBondedFilters = enumToFilters([{ value: '1', label: '保税' }, { value:
 const { proxy } = getCurrentInstance()
 
 const rows = ref([]); const loading = ref(false); const total = ref(0)
+// 首次进页显示骨架，之后的查询/翻页沿用表格转圈（避免近即时操作闪烁）
+const firstLoading = ref(true)
 const queryParams = reactive({ pageNum: 1, pageSize: 10, materialCd: null, materialName: null, gModel: null, codeTs: null, markType: [] })
 const dateRange = ref([])
 
@@ -79,7 +84,7 @@ function getList() {
   loading.value = true
   const params = { ...queryParams }
   if (dateRange.value && dateRange.value.length === 2) { params.beginTime = dateRange.value[0]; params.endTime = dateRange.value[1] }
-  listStock(packListQuery(params)).then(r => { rows.value = r.rows; total.value = r.total; loading.value = false })
+  listStock(packListQuery(params)).then(r => { rows.value = r.rows; total.value = r.total; loading.value = false; firstLoading.value = false })
 }
 function onFilterChange(filters) { applyFilterChange(queryParams, filters); queryParams.pageNum = 1; getList() }
 function resetQuery() {
