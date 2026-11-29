@@ -138,10 +138,18 @@ public class BrInboundServiceImpl implements IBrInboundService
         {
             BrInbound db = inboundMapper.selectById(id);
             if (db == null) { continue; }
-            // 可删除：草稿(01) 或 生效未申报(03/00，镜像表未写入)；已写镜像走变更/作废申报
-            boolean deletable = "01".equals(db.getDocStatus())
-                    || ("03".equals(db.getDocStatus()) && "00".equals(db.getCustomsStatus()));
-            if (!deletable) { throw new ServiceException("入库单【" + db.getInboundNo() + "】已写入海关镜像库，禁止删除，请走变更或作废申报"); }
+            // 删除口径与物料一致：公服未受理建档(lastUuid 空)且海关状态在 20 已同步海关之前(00/10/90)，受理过的只能变更/作废
+            if (StringUtils.isNotEmpty(db.getLastUuid()))
+            {
+                throw new ServiceException("入库单【" + db.getInboundNo() + "】公服已受理建档，禁止删除，请走变更或作废申报");
+            }
+            String cs = db.getCustomsStatus();
+            if (!"00".equals(cs) && !"10".equals(cs) && !"90".equals(cs))
+            {
+                throw new ServiceException("入库单【" + db.getInboundNo() + "】海关状态为" + cs + "，禁止删除，请走变更或作废申报");
+            }
+            // 已写镜像的待采集单据(03/10、90)：连带清理未采集镜像行与待回执日志，避免客户端采集推送已删单据
+            declareSupport.purgePending("br_inbound", id, db.getInboundNo());
         }
         // 生效单已登记台账：先冲销再删除
         for (Long id : ids)

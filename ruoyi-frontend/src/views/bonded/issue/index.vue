@@ -57,7 +57,7 @@
           <el-button v-if="canExec(s.row, '2')" link type="warning" icon="EditPen" v-hasPermi="['bonded:issue:declare']" @click="handleDeclare('2', s.row)">变更</el-button>
           <el-button v-if="canExec(s.row, '3')" link type="danger" icon="Delete" v-hasPermi="['bonded:issue:declare']" @click="handleDeclare('3', s.row)">作废</el-button>
           <el-button link type="primary" icon="Edit" v-hasPermi="['bonded:issue:edit']" :disabled="!(s.row.docStatus === '01' || s.row.docStatus === '06' || (s.row.docStatus === '03' && (s.row.customsStatus === '00' || s.row.customsStatus === '10')))" @click="handleEdit(s.row)">修改</el-button>
-          <el-button link type="danger" icon="Delete" v-hasPermi="['bonded:issue:remove']" :disabled="!(s.row.docStatus === '01' || (s.row.docStatus === '03' && s.row.customsStatus === '00'))" @click="handleDelete(s.row)">删除</el-button>
+          <el-button link type="danger" icon="Delete" v-hasPermi="['bonded:issue:remove']" :disabled="!canDelete(s.row)" :title="deleteDisabledTitle(s.row)" @click="handleDelete(s.row)">删除</el-button>
           <el-button link type="primary" icon="CopyDocument" @click="handleCopy(s.row)">复制</el-button>
         </template>
       </el-table-column>
@@ -117,9 +117,17 @@ function handleDeclare(executeType, row) {
   const nameMap = { '2': '变更申请', '3': '作废申报' }
   proxy.$modal.confirm(`确认对发料单【${row.issueNo}】执行【${nameMap[executeType]}】？申报数据将写入海关镜像表。`).then(() => declareIssue(executeType, row.id)).then(() => { getList(); proxy.$modal.msgSuccess(`${nameMap[executeType]}已提交`) }).catch(() => {})
 }
+// 删除口径：公服未受理建档(lastUuid 空)且海关状态在 20 已同步海关之前(00/10/90)
+const DELETABLE_CUSTOMS = ['00', '10', '90']
+const canDelete = row => !row.lastUuid && DELETABLE_CUSTOMS.includes(row.customsStatus)
+function deleteDisabledTitle(row) {
+  if (row.lastUuid) return '公服已受理建档，不可删除，请走变更/作废申报'
+  if (!DELETABLE_CUSTOMS.includes(row.customsStatus)) return `海关状态【${cstLabel(row.customsStatus)}】，不可删除，请走变更/作废申报`
+  return ''
+}
+
 function handleDelete(row) {
-  const deletable = row.docStatus === '01' || (row.docStatus === '03' && row.customsStatus === '00')
-  if (!deletable) return proxy.$modal.msgError('单据已写入海关镜像库，不可删除，请走变更或作废申报流程')
+  if (!canDelete(row)) return proxy.$modal.msgError(deleteDisabledTitle(row))
   proxy.$modal.confirm(`确认删除发料单【${row.issueNo}】？生效未申报单据删除时将自动冲销已登记的台账。`).then(() => delIssue(row.id)).then(() => { getList(); proxy.$modal.msgSuccess('删除成功') }).catch(() => {})
 }
 const receiptVisible = ref(false)
