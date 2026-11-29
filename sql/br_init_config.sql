@@ -21,6 +21,11 @@ INSERT INTO sys_config (config_name, config_key, config_value, config_type, crea
 SELECT '出库单号生成前缀', 'br.outbound.no.prefix', 'OUT', 'Y', 'admin', sysdate(), '新增出库单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 OUT'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'br.outbound.no.prefix');
 
+-- 工单前缀与单号前缀连排（对应本地库 config_id=104；m4 脚本中的同键插入因 NOT EXISTS 自动跳过）
+INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+SELECT '工单号生成前缀', 'br.workorder.no.prefix', 'WO', 'Y', 'admin', sysdate(), '新增维修工单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 WO'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'br.workorder.no.prefix');
+
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
 SELECT '入库单号生成前缀', 'br.inbound.no.prefix', 'IN', 'Y', 'admin', sysdate(), '新增入库单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 IN'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'br.inbound.no.prefix');
