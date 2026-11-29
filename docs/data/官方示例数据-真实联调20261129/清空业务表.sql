@@ -1,0 +1,20 @@
+-- 恢复官方示例数据前执行：清空业务表（不含系统表/字典表）
+TRUNCATE TABLE br_material;
+TRUNCATE TABLE br_material_stock;
+TRUNCATE TABLE br_stock_ledger;
+TRUNCATE TABLE br_work_order;
+TRUNCATE TABLE br_work_order_item;
+TRUNCATE TABLE br_inbound;
+TRUNCATE TABLE br_inbound_item;
+TRUNCATE TABLE br_issue;
+TRUNCATE TABLE br_issue_item;
+TRUNCATE TABLE br_receive;
+TRUNCATE TABLE br_receive_item;
+TRUNCATE TABLE br_outbound;
+TRUNCATE TABLE br_outbound_item;
+TRUNCATE TABLE br_declare_log;
+TRUNCATE TABLE epd101_data;
+TRUNCATE TABLE pto2_data;
+TRUNCATE TABLE rrd2_data;
+TRUNCATE TABLE mso2_data;
+TRUNCATE TABLE sdo2_data;
