@@ -42,6 +42,10 @@ INSERT INTO sys_config (config_name, config_key, config_value, config_type, crea
 SELECT '主管关区代码', 'br.masterCuscd', '6404', 'Y', 'admin', sysdate(), '主管关区代码（EPD101 master_cuscd 必填）：6404-洋浦经开区 6411-海口高新区'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'br.masterCuscd');
 
+INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+SELECT '待采集超时阈值(小时)', 'br.collect.staleHours', '2', 'Y', 'admin', sysdate(), '海关状态=10已同步镜像 超过该小时数未采集时列表标红提醒开客户端；纯展示派生标记，不改库值'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'br.collect.staleHours');
+
 -- 存量库参数键值列加宽（500→4000），否则存不下 RSA 私钥；新库由 ry_20261117.sql 建表即为 4000
 ALTER TABLE sys_config MODIFY config_value varchar(4000) DEFAULT '' COMMENT '参数键值';
 

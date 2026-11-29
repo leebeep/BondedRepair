@@ -36,16 +36,7 @@
       </el-col>
     </el-row>
 
-    <!-- 快捷导航 -->
-    <el-card shadow="never" class="panel">
-      <template #header><span class="panel-title">快捷导航</span></template>
-      <div class="nav-grid">
-        <div class="nav-item" v-for="n in navs" :key="n.path" @click="go(n.path)">
-          <el-icon :size="22"><component :is="n.icon" /></el-icon>
-          <span>{{ n.label }}</span>
-        </div>
-      </div>
-    </el-card>
+    <!-- 快捷导航与申报回执概览已移除：KPI 卡片即入口，回执明细见联网日志 -->
 
     <el-row :gutter="16">
       <!-- 近 7 日出入库趋势 -->
@@ -59,8 +50,8 @@
       <el-col :xs="24" :lg="10">
         <el-card shadow="never" class="panel">
           <template #header>
-            <span class="panel-title">六类货物账存</span>
-            <el-tag v-if="stockAlert" type="danger" size="small" effect="plain" class="panel-tag">存在差异账存</el-tag>
+            <span class="panel-title">货物数量统计</span>
+            <el-tag v-if="stockAlert" type="danger" size="small" effect="plain" class="panel-tag">存在差异数量</el-tag>
           </template>
           <div class="stock-list" v-loading="loading">
             <div class="stock-row" v-for="c in stockCards" :key="c.markType">
@@ -73,34 +64,18 @@
     </el-row>
 
     <el-row :gutter="16">
-      <!-- 最近申报动态 -->
-      <el-col :xs="24" :lg="14">
+      <!-- 业务流程 -->
+      <el-col :span="24">
         <el-card shadow="never" class="panel">
-          <template #header>
-            <span class="panel-title">最近申报动态</span>
-            <el-link type="primary" :underline="false" @click="go('/bonded/declare')">查看全部</el-link>
-          </template>
-          <div class="log-list" v-loading="loading">
-            <div class="log-row" v-for="(l, i) in recentLogs" :key="i">
-              <el-tag :type="declResultType(l.resultStatus)" size="small" effect="light" class="log-tag">{{ declResultLabel(l.resultStatus) }}</el-tag>
-              <span class="log-biz">{{ bizLabel(l.bizType) }}</span>
-              <span class="log-msg" :title="l.msg">{{ l.msg || '-' }}</span>
-              <span class="log-time">{{ l.createTime }}</span>
-            </div>
-            <el-empty v-if="!loading && recentLogs.length === 0" description="暂无申报记录" :image-size="60" />
-          </div>
-        </el-card>
-      </el-col>
-      <!-- 申报回执概览 -->
-      <el-col :xs="24" :lg="10">
-        <el-card shadow="never" class="panel">
-          <template #header><span class="panel-title">申报回执概览</span></template>
-          <div class="decl-list" v-loading="loading">
-            <div class="decl-row" v-for="d in declSummary" :key="d.label">
-              <span class="decl-dot" :class="d.tone"></span>
-              <span>{{ d.label }}</span>
-              <span class="decl-num">{{ d.value }}</span>
-            </div>
+          <template #header><span class="panel-title">业务流程</span></template>
+          <div class="flow-strip">
+            <template v-for="(s, i) in flowSteps" :key="s.label">
+              <div class="flow-node" @click="go(s.path)">
+                <el-icon :size="24"><component :is="s.icon" /></el-icon>
+                <span>{{ s.label }}</span>
+              </div>
+              <el-icon v-if="i < flowSteps.length - 1" :size="20" class="flow-arrow"><Right /></el-icon>
+            </template>
           </div>
         </el-card>
       </el-col>
@@ -112,7 +87,6 @@
 import * as echarts from 'echarts'
 import { useResizeObserver } from '@vueuse/core'
 import { dashboardStats } from '@/api/bonded/biz'
-import { declareBizTypes, declResultLabel, declResultType } from '@/utils/bonded'
 import useUserStore from '@/store/modules/user'
 import useSettingsStore from '@/store/modules/settings'
 
@@ -131,22 +105,22 @@ const markLabel = t => markMap[t] || t
 // 1/2/3/5/6 类账存应为 0，非 0 即差异
 const isAlert = (t, v) => t !== '4' && t !== '8' && Number(v) !== 0
 const stockAlert = computed(() => stats.value.stockCards.some(c => isAlert(c.markType, c.balance)))
-const bizLabel = v => declareBizTypes.find(d => d.value === v)?.label || v
 const declarePending = computed(() => stats.value.declare.pending || 0)
 const todoDocs = computed(() => {
   const f = stats.value.flow
   return (f.IN?.pendingAudit || 0) + (f.IN?.pendingDeclare || 0) + (f.OUT?.pendingAudit || 0) + (f.OUT?.pendingDeclare || 0)
 })
+const stockCards = computed(() => stats.value.stockCards || [])
 
-const declSummary = computed(() => {
-  const d = stats.value.declare
-  return [
-    { label: '待回执', value: d.pending || 0, tone: 'blue' },
-    { label: '通过/入库成功', value: d.success || 0, tone: 'green' },
-    { label: '转人工审核', value: d.manual || 0, tone: 'orange' },
-    { label: '退单/入库失败', value: d.fail || 0, tone: 'red' }
-  ]
-})
+// 业务流程（对应 README 业务链路，节点可点击进入对应单证页面）
+const flowSteps = [
+  { label: '物料备案', icon: 'Document', path: '/bonded/material' },
+  { label: '入库', icon: 'Download', path: '/bonded/inbound' },
+  { label: '工单发料', icon: 'SetUp', path: '/bonded/issue' },
+  { label: '维修', icon: 'Tools', path: '/bonded/workorder' },
+  { label: '工单收料', icon: 'Box', path: '/bonded/receive' },
+  { label: '出库', icon: 'Upload', path: '/bonded/outbound' }
+]
 
 const kpis = computed(() => {
   const m = stats.value.material || {}
@@ -163,17 +137,6 @@ const kpis = computed(() => {
     { key: 'stock', icon: 'DataLine', tone: 'red', title: '在库总量', value: stockTotal, sub: '六类货物合计', path: '/bonded/stock' }
   ]
 })
-
-const navs = [
-  { label: '物料清单', icon: 'Document', path: '/bonded/material' },
-  { label: '入库管理', icon: 'Download', path: '/bonded/inbound' },
-  { label: '工单发料', icon: 'SetUp', path: '/bonded/issue' },
-  { label: '工单收料', icon: 'Box', path: '/bonded/receive' },
-  { label: '出库管理', icon: 'Upload', path: '/bonded/outbound' },
-  { label: '库存台账', icon: 'DataLine', path: '/bonded/stock' },
-  { label: '联网日志', icon: 'Message', path: '/bonded/declare' },
-  { label: '用户管理', icon: 'User', path: '/system/user' }
-]
 
 const greeting = computed(() => {
   const h = new Date().getHours()
@@ -248,26 +211,26 @@ onBeforeUnmount(() => { chart && chart.dispose(); chart = null })
   align-items: center;
   flex-wrap: wrap;
   gap: 16px;
-  padding: 24px 28px;
-  margin-bottom: 16px;
+  padding: 16px 24px;
+  margin-bottom: 12px;
   border-radius: 12px;
   background: linear-gradient(120deg, #1e3a5f 0%, #2563eb 100%);
   color: #fff;
 }
-.hero h2 { margin: 0 0 6px; font-size: 22px; font-weight: 700; }
+.hero h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; }
 .hero p { margin: 0; opacity: .85; font-size: 13px; }
 .hero-brief { display: flex; gap: 32px; }
 .hero-item { text-align: center; cursor: default; }
-.hero-num { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.hero-num { font-size: 24px; font-weight: 700; line-height: 1.2; }
 .hero-label { font-size: 12px; opacity: .8; margin-top: 2px; }
 
 /* 指标卡片 */
-.kpi-row { margin-bottom: 16px; }
+.kpi-row { margin-bottom: 12px; }
 .kpi-card {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px;
+  padding: 12px 14px;
   margin-bottom: 8px;
   background: var(--br-card);
   border: 1px solid var(--br-border);
@@ -292,62 +255,42 @@ onBeforeUnmount(() => { chart && chart.dispose(); chart = null })
 .kpi-sub { font-size: 12px; color: var(--br-muted); margin-top: 2px; }
 
 /* 面板 */
-.panel { margin-bottom: 16px; border-radius: 12px; border: 1px solid var(--br-border); background: var(--br-card); }
-.panel :deep(.el-card__header) { padding: 14px 20px; border-bottom: 1px solid var(--br-border); display: flex; align-items: center; justify-content: space-between; }
-.panel :deep(.el-card__body) { padding: 16px 20px; }
+.panel { margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--br-border); background: var(--br-card); }
+.panel :deep(.el-card__header) { padding: 12px 20px; border-bottom: 1px solid var(--br-border); display: flex; align-items: center; justify-content: space-between; }
+.panel :deep(.el-card__body) { padding: 12px 20px; }
 .panel-title { font-size: 15px; font-weight: 600; color: var(--br-text); }
 .panel-tag { margin-left: 10px; }
 
-/* 快捷导航 */
-.nav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
-.nav-item {
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  padding: 16px 8px; border-radius: 10px;
-  color: var(--br-text); font-size: 13px;
-  border: 1px solid transparent;
-  transition: background .2s, border-color .2s, color .2s;
-}
-.nav-item .el-icon { color: #2563eb; }
-.nav-item:hover { background: var(--br-hover); border-color: var(--br-border); }
-
 /* 趋势图 */
-.trend-chart { height: 280px; }
+.trend-chart { height: 196px; }
 
 /* 六类账存 */
 .stock-list { display: flex; flex-direction: column; }
 .stock-row {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 11px 4px; border-bottom: 1px dashed var(--br-border); font-size: 13px;
+  padding: 6px 4px; border-bottom: 1px dashed var(--br-border); font-size: 13px;
   color: var(--br-text);
 }
 .stock-row:last-child { border-bottom: none; }
 .stock-qty { font-weight: 700; font-variant-numeric: tabular-nums; }
 .stock-qty.alert { color: #dc2626; }
 
-/* 申报动态 */
-.log-list { display: flex; flex-direction: column; }
-.log-row {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 4px; border-bottom: 1px dashed var(--br-border); font-size: 13px;
+/* 业务流程 */
+.flow-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 16px;
 }
-.log-row:last-child { border-bottom: none; }
-.log-tag { flex-shrink: 0; width: 76px; justify-content: center; }
-.log-biz { color: var(--br-text); flex-shrink: 0; }
-.log-msg { flex: 1; color: var(--br-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.log-time { color: var(--br-muted); font-size: 12px; flex-shrink: 0; }
-
-/* 回执概览 */
-.decl-list { display: flex; flex-direction: column; }
-.decl-row {
-  display: flex; align-items: center; gap: 10px;
-  padding: 12px 4px; border-bottom: 1px dashed var(--br-border);
-  font-size: 13px; color: var(--br-text);
+.flow-node {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 12px 18px; border-radius: 10px;
+  color: var(--br-text); font-size: 13px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, color .2s;
 }
-.decl-row:last-child { border-bottom: none; }
-.decl-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.decl-dot.blue { background: #2563eb; }
-.decl-dot.green { background: #16a34a; }
-.decl-dot.orange { background: #f59e0b; }
-.decl-dot.red { background: #dc2626; }
-.decl-num { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+.flow-node .el-icon { color: #2563eb; }
+.flow-node:hover { background: var(--br-hover); border-color: var(--br-border); }
+.flow-arrow { color: var(--br-muted); flex-shrink: 0; }
 </style>

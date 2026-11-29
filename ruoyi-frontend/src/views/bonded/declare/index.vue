@@ -19,6 +19,46 @@
       </div>
     </el-card>
 
+    <!-- 状态图例 + 异常处置指引（分阶段命名口径；三组分栏小表格，组名表达主语） -->
+    <el-card shadow="never" class="mb16 legend-card">
+      <div class="legend-title">状态图例</div>
+      <div class="legend-tables">
+        <div class="legend-table">
+          <div class="legend-caption sync">系统链路</div>
+          <table>
+            <tbody>
+              <tr><td class="lg-key"><span class="lg-tag info">未同步镜像</span></td><td class="lg-val">尚未写入镜像库</td></tr>
+              <tr><td class="lg-key"><span class="lg-tag primary">已同步镜像</span></td><td class="lg-val">等客户端采集；超时标红提醒打开客户端</td></tr>
+              <tr><td class="lg-key"><span class="lg-tag cyan">已同步海关</span></td><td class="lg-val">海关已受理，可主动查询</td></tr>
+              <tr><td class="lg-key"><span class="lg-tag danger">采集超时</span></td><td class="lg-val">历史遗留状态，收到回执后自动归位</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend-table">
+          <div class="legend-caption cst">海关侧</div>
+          <table>
+            <tbody>
+              <tr><td class="lg-key"><span class="lg-tag warn">海关处理中</span></td><td class="lg-val">收到处理中回执，等最终结果，可主动查询</td></tr>
+              <tr><td class="lg-key"><span class="lg-tag success">入库成功/审核通过</span></td><td class="lg-val">海关终态成功</td></tr>
+              <tr><td class="lg-key"><span class="lg-tag danger">入库失败/退单</span></td><td class="lg-val">查看回执消息，改单后变更重报</td></tr>
+              <tr><td class="lg-key"><span class="lg-tag warn">海关转人工</span></td><td class="lg-val">等海关人工审核结果</td></tr>
+              <tr><td class="lg-key"><span class="lg-tag info">已作废</span></td><td class="lg-val">归档，不可再报</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend-table">
+          <div class="legend-caption danger">异常处置</div>
+          <table>
+            <tbody>
+              <tr><td class="lg-key"><span class="lg-tag stale">已同步镜像·超时</span></td><td class="lg-val">打开客户端采集 → 仍无回执联系运维</td></tr>
+              <tr><td class="lg-key"><span class="lg-tag cyan">已受理/处理中超30分钟</span></td><td class="lg-val">点【主动查询】（当日每单≤10次）→ 仍无联系运维</td></tr>
+              <tr><td class="lg-key"><span class="lg-tag danger">入库失败 / 退单</span></td><td class="lg-val">查看回执错误信息 → 修改单据 → 变更重报</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </el-card>
+
     <!-- 采集状态看板（按报文类型） -->
     <el-tabs v-model="activeTab" class="mb8">
       <el-tab-pane label="日志清单" name="logs" />
@@ -89,39 +129,40 @@
     </el-form>
 
     <el-table v-loading="loading" :data="logs" @filter-change="onFilterChange">
-      <el-table-column label="报文类型" prop="bizType" width="90" align="center" column-key="bizType" :filters="bizTypeFilters" />
-      <el-table-column label="单证类型" width="110" align="center">
+      <el-table-column label="报文类型" prop="bizType" width="100" align="center" column-key="bizType" :filters="bizTypeFilters" />
+      <el-table-column label="单证类型" width="130" align="center">
         <template #default="s">{{ bizLabel(s.row.bizType) }}</template>
       </el-table-column>
-      <el-table-column label="单证编号" min-width="170" show-overflow-tooltip align="center">
+      <el-table-column label="单证编号" min-width="180" show-overflow-tooltip align="center">
         <template #default="s">
           <el-link v-if="s.row.bizId" type="primary" :underline="false" @click="goDoc(s.row)">{{ s.row.bizNo || (s.row.bizTable + ' #' + s.row.bizId) }}</el-link>
           <span v-else>{{ s.row.bizNo || '-' }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="执行类型" width="80" align="center" column-key="executeType" :filters="executeTypeFilters">
+      <el-table-column label="执行类型" width="110" align="center" column-key="executeType" :filters="executeTypeFilters">
         <template #default="s">{{ { '1': '备案', '2': '变更', '3': '作废' }[s.row.executeType] || s.row.executeType }}</template>
       </el-table-column>
-      <el-table-column label="预录入编号" prop="uuid" width="170" show-overflow-tooltip align="center">
+      <el-table-column label="预录入编号" prop="uuid" width="190" show-overflow-tooltip align="center">
         <template #default="s">{{ s.row.uuid || '-' }}</template>
       </el-table-column>
-      <el-table-column label="申报时间" width="110" align="center">
+      <el-table-column label="申报时间" width="150" align="center">
         <template #default="s">
           <el-tooltip :content="fmtTimeFull(s.row.createTime)" placement="top"><span>{{ fmtTimeShort(s.row.createTime) }}</span></el-tooltip>
         </template>
       </el-table-column>
-      <el-table-column label="回执状态" width="120" align="center" column-key="resultStatus" :filters="resultStatusFilters">
+      <el-table-column width="130" align="center" column-key="resultStatus" :filters="resultStatusFilters">
+        <template #header><StatusHelp title="回执状态" :help="receiptStatusHelp" /></template>
         <template #default="s"><el-tag :type="declResultType(s.row.resultStatus || 'PENDING')" :icon="declResultIcon(s.row.resultStatus)">{{ declResultLabel(s.row.resultStatus || 'PENDING') }}</el-tag></template>
       </el-table-column>
-      <el-table-column label="回执时间" width="110" align="center">
+      <el-table-column label="回执时间" width="150" align="center">
         <template #default="s">
           <el-tooltip :content="fmtTimeFull(s.row.resultTime)" placement="top"><span>{{ s.row.resultTime ? fmtTimeShort(s.row.resultTime) : '-' }}</span></el-tooltip>
         </template>
       </el-table-column>
-      <el-table-column label="回执消息" prop="msg" min-width="160" show-overflow-tooltip align="center">
+      <el-table-column label="回执消息" prop="msg" min-width="200" show-overflow-tooltip align="center">
         <template #default="s">{{ s.row.msg || '-' }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="90" align="center" fixed="right">
+      <el-table-column label="操作" width="100" align="center" fixed="right">
         <template #default="s">
           <el-button link type="primary" @click="openReceipt(s.row)">回执详情</el-button>
         </template>
@@ -150,7 +191,8 @@
 
 <script setup name="DeclareBoard">
 import { declareBoard, listDeclareLog, getPushSwitch, setPushSwitch, pushPending, queryReceipt, queryStatus, syncBoard as fetchSyncBoard } from '@/api/bonded/biz'
-import { declareBizTypes as bizTypes, declareResultMap, declResultLabel, declResultType, declResultIcon, fmtTimeShort, fmtTimeFull, enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
+import { declareBizTypes as bizTypes, declareResultMap, declResultLabel, declResultType, declResultIcon, receiptStatusHelp, fmtTimeShort, fmtTimeFull, enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
+import StatusHelp from '../components/StatusHelp.vue'
 import useUserStore from '@/store/modules/user'
 import { ElMessage } from 'element-plus'
 
@@ -199,7 +241,7 @@ function getQueryStatus() {
 
 // 海关采集状态标签
 const customsMap = {
-  '00': { label: '未同步', type: 'info' },
+  '00': { label: '未同步镜像', type: 'info' },
   '10': { label: '待采集', type: 'primary' },
   '20': { label: '已采集', type: 'primary' },
   '21': { label: '申报中', type: 'warning' },
@@ -306,4 +348,27 @@ setInterval(() => { getBoard(); getSyncBoard(); getQueryStatus() }, 60000)
 .flow-tag.rcv { color: var(--el-color-success); margin-left: 8px; }
 .msg-title { font-weight: 600; margin: 12px 0 6px; }
 .msg-box { background: var(--el-fill-color-light); border: 1px solid var(--el-border-color-lighter); border-radius: 4px; padding: 10px 12px; font-size: 13px; line-height: 1.6; word-break: break-all; white-space: pre-wrap; min-height: 48px; }
+
+.legend-card :deep(.el-card__body) { padding: 10px 16px; }
+.legend-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+/* 三组分栏小表格：固定两列（状态 | 说明），行底线分隔；窄屏自动换行堆叠 */
+.legend-tables { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.legend-table { flex: 1 1 300px; min-width: 0; }
+.legend-caption { font-size: 13px; font-weight: 600; padding-left: 8px; border-left: 3px solid; margin-bottom: 4px; }
+.legend-caption.sync { color: var(--el-color-primary); border-color: var(--el-color-primary); }
+.legend-caption.cst { color: #0891b2; border-color: #0891b2; }
+.legend-caption.danger { color: var(--el-color-danger); border-color: var(--el-color-danger); }
+.legend-table table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.5; }
+.legend-table td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--el-border-color-lighter); vertical-align: middle; }
+.legend-table tr:last-child td { border-bottom: none; }
+.lg-key { width: 130px; white-space: nowrap; }
+.lg-val { color: var(--el-text-color-secondary); }
+.lg-tag { display: inline-flex; padding: 1px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; }
+.lg-tag.info { color: var(--el-text-color-secondary); background: var(--el-fill-color-light); }
+.lg-tag.primary { color: var(--el-color-primary); background: var(--el-color-primary-light-9); }
+.lg-tag.cyan { color: #0891b2; background: rgba(8, 145, 178, 0.08); }
+.lg-tag.warn { color: var(--el-color-warning); background: var(--el-color-warning-light-9); }
+.lg-tag.success { color: var(--el-color-success); background: var(--el-color-success-light-9); }
+.lg-tag.danger { color: var(--el-color-danger); background: var(--el-color-danger-light-9); }
+.lg-tag.stale { color: var(--el-color-danger); background: var(--el-color-danger-light-9); border: 1px dashed var(--el-color-danger); }
 </style>

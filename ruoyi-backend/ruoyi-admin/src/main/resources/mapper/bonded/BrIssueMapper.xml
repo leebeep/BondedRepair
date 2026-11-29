@@ -16,11 +16,12 @@
         <result property="delFlag" column="del_flag"/>
         <result property="createBy" column="create_by"/>
         <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
     </resultMap>
 
     <sql id="selectVo">
         select i.id, i.issue_no, i.work_order_id, w.work_no, i.issue_time, i.doc_status, i.customs_status,
-               i.execute_type, i.last_uuid, i.remark, i.del_flag, i.create_by, i.create_time
+               i.execute_type, i.last_uuid, i.remark, i.del_flag, i.create_by, i.create_time, i.update_time
         from br_issue i
         left join br_work_order w on w.id = i.work_order_id
     </sql>

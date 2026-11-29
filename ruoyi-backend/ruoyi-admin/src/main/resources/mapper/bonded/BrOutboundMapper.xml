@@ -19,8 +19,9 @@
         <result property="delFlag" column="del_flag"/>
         <result property="createBy" column="create_by"/>
         <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
     </resultMap>
-    <sql id="selectVo">select id, outbound_no, rela_ent_nm, busi_type, busi_form_num, rela_customs_form_type, rela_customs_form_num, calculating_record_no, in_out_time, doc_status, customs_status, execute_type, last_uuid, remark, del_flag, create_by, create_time from br_outbound</sql>
+    <sql id="selectVo">select id, outbound_no, rela_ent_nm, busi_type, busi_form_num, rela_customs_form_type, rela_customs_form_num, calculating_record_no, in_out_time, doc_status, customs_status, execute_type, last_uuid, remark, del_flag, create_by, create_time, update_time from br_outbound</sql>
     <select id="selectList" parameterType="BrOutbound" resultMap="OutboundResult">
         <include refid="selectVo"/>
         where del_flag = '0'

@@ -28,6 +28,9 @@ public class BrReceive extends BaseEntity
     private Date receiveTime;
     private String docStatus;
     private String customsStatus;
+    /** 查询辅助：待采集超时派生标记（海关状态=10 超阈值未采集，列表标红用，不入库） */
+    private Boolean stale;
+
     /** 查询辅助：单据状态/海关状态多选（列表头筛选） */
     private List<String> docStatusList;
     private List<String> customsStatusList;
@@ -35,4 +38,7 @@ public class BrReceive extends BaseEntity
     private String lastUuid;
     private String delFlag;
     private List<BrReceiveItem> items;
+
+    public Boolean getStale() { return stale; }
+    public void setStale(Boolean stale) { this.stale = stale; }
 }

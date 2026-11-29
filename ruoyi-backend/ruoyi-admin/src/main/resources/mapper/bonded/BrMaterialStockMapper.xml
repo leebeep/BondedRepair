@@ -6,6 +6,7 @@
         <id property="materialId" column="material_id"/>
         <result property="markType" column="mark_type"/>
         <result property="qty" column="qty"/>
+        <result property="customsQty" column="customs_qty"/>
         <result property="lastBizTime" column="last_biz_time"/>
         <result property="updateTime" column="update_time"/>
         <result property="materialCd" column="material_cd"/>
@@ -31,18 +32,36 @@
 
     <select id="selectByMaterialId" resultMap="StockResult">
         select s.material_id, s.mark_type, s.qty, s.last_biz_time, s.update_time,
+               (ifnull(inb.approved_in, 0) - ifnull(outb.approved_out, 0)) as customs_qty,
                m.material_cd, m.version, m.material_name, m.g_model, m.code_ts, m.calc_unit, m.is_bonded, m.declare_status
         from br_material_stock s
         join br_material m on m.id = s.material_id and m.del_flag = '0'
+        left join (select ii.material_id, sum(ii.storage_cnt) as approved_in
+                   from br_inbound_item ii join br_inbound ih on ih.id = ii.inbound_id
+                   where ih.doc_status = '05' and ih.customs_status = '22' and ih.del_flag = '0'
+                   group by ii.material_id) inb on inb.material_id = s.material_id
+        left join (select oi.material_id, sum(oi.delivery_cnt) as approved_out
+                   from br_outbound_item oi join br_outbound oh on oh.id = oi.outbound_id
+                   where oh.doc_status = '05' and oh.customs_status = '22' and oh.del_flag = '0'
+                   group by oi.material_id) outb on outb.material_id = s.material_id
         where s.material_id = #{materialId}
     </select>
 
     <!-- 库存结存汇总：每物料一行（列表页主视图；台账流水在详情页按物料下钻） -->
     <select id="selectStockSummary" parameterType="BrMaterialStock" resultMap="StockResult">
         select s.material_id, s.mark_type, s.qty, s.last_biz_time, s.update_time,
+               (ifnull(inb.approved_in, 0) - ifnull(outb.approved_out, 0)) as customs_qty,
                m.material_cd, m.version, m.material_name, m.g_model, m.code_ts, m.calc_unit, m.is_bonded, m.declare_status
         from br_material_stock s
         join br_material m on m.id = s.material_id and m.del_flag = '0'
+        left join (select ii.material_id, sum(ii.storage_cnt) as approved_in
+                   from br_inbound_item ii join br_inbound ih on ih.id = ii.inbound_id
+                   where ih.doc_status = '05' and ih.customs_status = '22' and ih.del_flag = '0'
+                   group by ii.material_id) inb on inb.material_id = s.material_id
+        left join (select oi.material_id, sum(oi.delivery_cnt) as approved_out
+                   from br_outbound_item oi join br_outbound oh on oh.id = oi.outbound_id
+                   where oh.doc_status = '05' and oh.customs_status = '22' and oh.del_flag = '0'
+                   group by oi.material_id) outb on outb.material_id = s.material_id
         <where>
             <if test="materialCd != null and materialCd != ''">AND m.material_cd like concat('%', #{materialCd}, '%')</if>
             <if test="materialName != null and materialName != ''">AND m.material_name like concat('%', #{materialName}, '%')</if>

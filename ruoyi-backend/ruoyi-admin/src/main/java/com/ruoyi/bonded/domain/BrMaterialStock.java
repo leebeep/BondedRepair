@@ -15,8 +15,11 @@ public class BrMaterialStock
     private Long materialId;
     /** 冗余：货物类型(六类标记) */
     private String markType;
-    @Excel(name = "当前结存")
+    @Excel(name = "企业库存")
     private BigDecimal qty;
+    /** 海关库存：终审通过（海关状态22）单据自动计算 = 入库成功累计 − 出库成功累计 */
+    @Excel(name = "海关库存")
+    private BigDecimal customsQty;
     @Excel(name = "最近变动时间", dateFormat = "yyyy-MM-dd HH:mm:ss")
     private Date lastBizTime;
     private Date updateTime;

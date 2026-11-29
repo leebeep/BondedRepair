@@ -84,19 +84,11 @@
 
 <script setup name="WorkOrderDetail">
 import { getWorkOrder } from '@/api/bonded/workorder'
-import { returnTypes, docStatusLabel, docStatusType, cstLabel, cstType } from '@/utils/bonded'
+import { returnTypes, docStatusLabel, docStatusType, cstLabel, cstType, woStatusMap } from '@/utils/bonded'
 
 const { proxy } = getCurrentInstance()
 const route = useRoute()
 const router = useRouter()
-
-const woStatusMap = {
-  '01': { label: '01 立项', type: 'info' },
-  '02': { label: '02 维修中', type: 'primary' },
-  '03': { label: '03 已收齐', type: 'success' },
-  '04': { label: '04 已出清', type: 'warning' },
-  '05': { label: '05 已结案', type: 'danger' }
-}
 
 const loading = ref(false)
 const tab = ref('issue')

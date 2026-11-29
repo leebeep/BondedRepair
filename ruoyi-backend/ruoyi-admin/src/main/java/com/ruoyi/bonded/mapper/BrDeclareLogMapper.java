@@ -15,6 +15,12 @@ public interface BrDeclareLogMapper
 
     public int updateReceipt(BrDeclareLog log);
 
+    /** 按报文类型+uuid 定位申报日志（主动查询记账用） */
+    public BrDeclareLog selectLogByUuid(@Param("bizType") String bizType, @Param("uuid") String uuid);
+
+    /** 主动查询记账：当日次数与最近查询时间 */
+    public int updateQueryMark(@Param("id") Long id, @Param("queryCount") Integer queryCount, @Param("queryTime") java.util.Date queryTime);
+
     /** 申报日志分页查询（看板明细） */
     public List<BrDeclareLog> selectLogList(BrDeclareLog query);
 

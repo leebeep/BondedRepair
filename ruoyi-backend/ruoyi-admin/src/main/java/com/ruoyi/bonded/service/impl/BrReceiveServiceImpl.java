@@ -66,12 +66,17 @@ public class BrReceiveServiceImpl implements IBrReceiveService
     @Autowired private com.ruoyi.bonded.service.BrDeclareSupport declareSupport;
     @Autowired private BrPushSwitch pushSwitch;
     @Autowired private BrWorkOrderService workOrderService;
+    @Autowired private com.ruoyi.bonded.service.BrCollectStale collectStale;
 
     @Override
     public List<BrReceive> selectList(BrReceive receive)
     {
         List<BrReceive> list = receiveMapper.selectList(receive);
-        for (BrReceive h : list) { h.setItems(receiveMapper.selectItemsByReceiveId(h.getId())); }
+        for (BrReceive h : list)
+        {
+            h.setItems(receiveMapper.selectItemsByReceiveId(h.getId()));
+            h.setStale(collectStale.isStale(h.getCustomsStatus(), h.getUpdateTime()));
+        }
         return list;
     }
 

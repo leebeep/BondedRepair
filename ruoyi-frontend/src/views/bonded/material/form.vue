@@ -97,12 +97,12 @@
         <el-row>
           <el-col :span="12">
             <el-form-item label="货物毛重" prop="totalGrossWt">
-              <el-input v-model="form.totalGrossWt" placeholder="选填，如 1200.11111" />
+              <el-input v-model="form.totalGrossWt" placeholder="保税必填，千克，如 1200.11111" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="货物净重" prop="totalNetWt">
-              <el-input v-model="form.totalNetWt" placeholder="选填" />
+              <el-input v-model="form.totalNetWt" placeholder="保税必填，千克" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -151,7 +151,10 @@ const rules = computed(() => ({
   gModel: [{ required: true, message: '规格型号必填', trigger: 'blur' }],
   calcUnit: [{ required: true, message: '计量单位必填', trigger: 'change' }],
   // 规范 §2.2.1：保税货物法定计量单位必填，非保税选填
-  unit1: [{ required: form.value.isBonded === '1', message: '保税货物必填法定计量单位', trigger: 'change' }]
+  unit1: [{ required: form.value.isBonded === '1', message: '保税货物必填法定计量单位', trigger: 'change' }],
+  // 公服校验：保税状态下毛净重必填
+  totalGrossWt: [{ required: form.value.isBonded === '1', message: '保税货物必填毛重', trigger: 'blur' }],
+  totalNetWt: [{ required: form.value.isBonded === '1', message: '保税货物必填净重', trigger: 'blur' }]
 }))
 
 const id = route.params.id

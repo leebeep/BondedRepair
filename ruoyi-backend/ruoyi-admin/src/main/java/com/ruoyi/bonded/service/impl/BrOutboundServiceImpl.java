@@ -28,6 +28,7 @@ public class BrOutboundServiceImpl implements IBrOutboundService
     @Autowired private com.ruoyi.system.service.ISysConfigService configService;
     @Autowired private com.ruoyi.bonded.mapper.BrWorkOrderMapper workOrderMapper;
     @Autowired private com.ruoyi.bonded.service.BrWorkOrderService workOrderService;
+    @Autowired private com.ruoyi.bonded.service.BrCollectStale collectStale;
 
     /** 出库单号自动生成前缀参数（sys_config，可在 参数设置 中修改） */
     public static final String OUTBOUND_NO_PREFIX_KEY = "br.outbound.no.prefix";
@@ -53,7 +54,11 @@ public class BrOutboundServiceImpl implements IBrOutboundService
     public List<BrOutbound> selectList(BrOutbound outbound)
     {
         List<BrOutbound> list = outboundMapper.selectList(outbound);
-        for (BrOutbound h : list) { h.setItems(outboundMapper.selectItemsByOutboundId(h.getId())); }
+        for (BrOutbound h : list)
+        {
+            h.setItems(outboundMapper.selectItemsByOutboundId(h.getId()));
+            h.setStale(collectStale.isStale(h.getCustomsStatus(), h.getUpdateTime()));
+        }
         return list;
     }
 

@@ -45,6 +45,7 @@ public class BrIssueServiceImpl implements IBrIssueService
     public static final String DEFAULT_ISSUE_NO_PREFIX = "IS";
 
     @Autowired private com.ruoyi.system.service.ISysConfigService configService;
+    @Autowired private com.ruoyi.bonded.service.BrCollectStale collectStale;
 
     @Override
     public String nextIssueNo()
@@ -66,7 +67,11 @@ public class BrIssueServiceImpl implements IBrIssueService
     public List<BrIssue> selectList(BrIssue issue)
     {
         List<BrIssue> list = issueMapper.selectList(issue);
-        for (BrIssue h : list) { h.setItems(issueMapper.selectItemsByIssueId(h.getId())); }
+        for (BrIssue h : list)
+        {
+            h.setItems(issueMapper.selectItemsByIssueId(h.getId()));
+            h.setStale(collectStale.isStale(h.getCustomsStatus(), h.getUpdateTime()));
+        }
         return list;
     }
 

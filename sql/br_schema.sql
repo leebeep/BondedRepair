@@ -366,7 +366,11 @@ CREATE TABLE br_declare_log (
   uuid         VARCHAR(64) NULL,
   result_status VARCHAR(16) NULL COMMENT 'Y/N/1/2/3',
   msg          VARCHAR(512) NULL, result_time DATETIME NULL,
-  sync_flag    VARCHAR(1) DEFAULT '0' COMMENT '0-已写镜像待回执 1-已回执',
+  receipt_source CHAR(1) NULL COMMENT '最近回执来源: 1-客户端回写镜像库 2-公服主动查询接口',
+  query_count  INT DEFAULT 0 COMMENT '当日主动查询次数(跨日自动归零)',
+  query_time   DATETIME NULL COMMENT '最近一次主动查询时间',
+  receipt_history TEXT NULL COMMENT '回执历史JSON数组[{source,resultStatus,msg,resultTime}],结果变化时追加',
+  sync_flag    VARCHAR(1) DEFAULT '0' COMMENT '回执进度: 0-待回执(未收到任何回执) 1-已受理(uuid已回写) 2-已终态(2Y/2N/22/23/24/29)',
   create_time DATETIME NULL,
   PRIMARY KEY (id), KEY idx_biz (biz_table, biz_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='申报日志';

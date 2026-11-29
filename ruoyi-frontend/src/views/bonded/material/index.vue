@@ -39,17 +39,17 @@
       <el-table-column label="物料编号" prop="materialCd" width="140" show-overflow-tooltip align="center">
         <template #default="scope"><el-link type="primary" :underline="false" @click="handleDetail(scope.row)">{{ scope.row.materialCd }}</el-link></template>
       </el-table-column>
-      <el-table-column label="物料名称" show-overflow-tooltip min-width="160" align="center">
+      <el-table-column label="物料名称" show-overflow-tooltip min-width="110" align="center">
         <template #default="scope">{{ scope.row.materialName }}</template>
       </el-table-column>
-      <el-table-column label="物料属性" width="170" align="center" column-key="markType" :filters="markTypeFilters">
+      <el-table-column label="物料属性" width="130" align="center" column-key="markType" :filters="markTypeFilters">
         <template #default="scope">{{ markLabel(scope.row.markType) }}</template>
       </el-table-column>
-      <el-table-column label="料件成品标志" prop="gType" width="150" align="center" column-key="gType" :filters="gTypeFilters">
+      <el-table-column label="料件成品标志" prop="gType" width="130" align="center" column-key="gType" :filters="gTypeFilters">
         <template #default="scope">{{ { I: '料件', E: '成品', S: '半成品' }[scope.row.gType] }}</template>
       </el-table-column>
-      <el-table-column label="HS编码" prop="codeTs" width="120" align="center"/>
-      <el-table-column label="计量单位" width="120" align="center">
+      <el-table-column label="HS编码" prop="codeTs" width="112" align="center"/>
+      <el-table-column label="计量单位" width="100" align="center">
         <template #default="scope">{{ customsUnitLabel(scope.row.calcUnit) }}</template>
       </el-table-column>
       <el-table-column label="保税" prop="isBonded" width="70" align="center" column-key="isBonded" :filters="isBondedFilters">
@@ -57,19 +57,25 @@
           <el-tag :type="scope.row.isBonded === '1' ? 'primary' : 'info'">{{ scope.row.isBonded === '1' ? '保税' : '非保税' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="备案状态" width="100" align="center" column-key="declareStatus" :filters="declareStatusFilters">
+      <el-table-column width="110" align="center" column-key="declareStatus" :filters="declareStatusFilters">
+        <template #header><StatusHelp title="备案状态" :help="declareStatusHelp" /></template>
         <template #default="scope">
-          <el-tag :type="['0', '1', '2', '3'][scope.row.declareStatus] === undefined ? 'info' : ['info', 'warning', 'success', 'danger'][scope.row.declareStatus]"
-                  :icon="{ '0': 'EditPen', '1': 'Clock', '2': 'CircleCheckFilled', '3': 'CircleCloseFilled' }[scope.row.declareStatus]">
-            {{ { '0': '未申报', '1': '已申报', '2': '通过', '3': '退单' }[scope.row.declareStatus] }}
+          <el-tag :type="declareStatusType(scope.row.declareStatus)" :icon="declareStatusIcon(scope.row.declareStatus)" :title="declareStatusMap[scope.row.declareStatus]?.desc || ''">
+            {{ declareStatusLabel(scope.row.declareStatus) }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="海关状态" width="110" align="center" column-key="customsStatus" :filters="customsFilters">
+      <el-table-column width="160" align="center" column-key="customsStatus" :filters="customsFilters">
+        <template #header><StatusHelp title="海关状态" :help="customsStatusHelp" color="#0891b2" /></template>
         <template #default="scope">
-          <el-tag :type="customsStatusMap[scope.row.customsStatus]?.type || 'info'" :icon="cstIcon(scope.row.customsStatus)">
-            {{ customsStatusMap[scope.row.customsStatus]?.label || scope.row.customsStatus }}
+          <el-tag :type="customsStatusMap[scope.row.customsStatus]?.type || 'info'" :icon="cstIcon(scope.row.customsStatus)" :title="cstDesc(scope.row.customsStatus)" :class="scope.row.stale ? 'cst-stale' : ''">
+            {{ customsStatusMap[scope.row.customsStatus]?.label || scope.row.customsStatus }}{{ scope.row.stale ? ' · 超时' : '' }}
           </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="创建时间" width="140" align="center">
+        <template #default="scope">
+          <el-tooltip :content="fmtTimeFull(scope.row.createTime)" placement="top"><span>{{ fmtTimeShort(scope.row.createTime) }}</span></el-tooltip>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="240" align="center" class-name="small-padding fixed-width">
@@ -89,7 +95,10 @@
 <script setup name="Material">
 import { listMaterial, delMaterial, declareMaterial } from '@/api/bonded/material'
 import { customsUnitLabel } from '@/utils/customsUnits'
-import { materialMarkTypes as markTypeOptions, cstIcon, customsStatusMap, enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
+import StatusHelp from '../components/StatusHelp.vue'
+import { materialMarkTypes as markTypeOptions, cstIcon, customsStatusMap, cstDesc, customsStatusHelp, fmtTimeShort, fmtTimeFull,
+  declareStatusMap, declareStatusLabel, declareStatusType, declareStatusIcon, declareStatusHelp,
+  enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()
@@ -182,3 +191,12 @@ function handleExport() {
 
 getList()
 </script>
+
+<style scoped>
+/* 海关状态=10 已同步镜像 超时派生标红（不改库值，提醒打开客户端采集） */
+.cst-stale {
+  border: 1px dashed var(--el-color-danger);
+  color: var(--el-color-danger);
+  background: var(--el-color-danger-light-9);
+}
+</style>

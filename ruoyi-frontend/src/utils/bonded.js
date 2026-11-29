@@ -5,28 +5,49 @@
 // 2. 发料单不记币制（后端 BrIssueItem 无 currency 字段），其余单据金额列
 //    统一「单价 | 币制 | 总价」顺序并用 fmtThousand 千分位展示
 // 3. 空值规范：所有文本/数值列空值统一显示 '-'
-// 4. 时间列规范：列表用 fmtTimeShort（MM-dd HH:mm）+ tooltip 全量（fmtTimeFull）
+// 4. 时间列规范：列表显示完整日期时间 fmtTimeShort（yyyy-MM-dd HH:mm），含秒全量 fmtTimeFull 用于 tooltip/详情
 // 5. 表格密度：页面级表格标准密度，弹窗/嵌套子表用 size="small" 紧凑密度
 // 6. 物料档案统一经 composables/useMaterialCache 读取，禁止页面自行 listMaterial
 //    （出库表单的 markType='8' 服务费虚物料为例外）
 // ============================================================
 
-// 保税维修公共展示工具：海关状态映射（PRD §4.2）
+// 保税维修公共展示工具：海关状态映射（PRD §4.2，分阶段命名——同步*=系统链路、海关*=海关侧）
+// desc 用于列头帮助与状态标签 hover 的白话释义
 export const customsStatusMap = {
-  '00': { label: '未申报', type: 'info' },
-  '10': { label: '待采集', type: 'primary' },
-  '20': { label: '已采集', type: 'primary' },
-  '90': { label: '采集超时', type: 'danger' },
-  '21': { label: '申报中', type: 'warning' },
-  '2Y': { label: '入库成功', type: 'success' },
-  '2N': { label: '入库失败', type: 'danger' },
-  '22': { label: '通过', type: 'success' },
-  '23': { label: '转人工', type: 'warning' },
-  '24': { label: '退单', type: 'danger' },
-  '29': { label: '已作废', type: 'info' }
+  '00': { label: '未同步镜像', type: 'info', desc: '尚未写入镜像库' },
+  '10': { label: '已同步镜像', type: 'primary', desc: '已写镜像库，等客户端采集；超时（默认2小时）列表标红，提醒打开客户端' },
+  '20': { label: '已同步海关', type: 'primary', desc: '客户端已推送，海关已受理，等审核回执；长时间无结果可主动查询' },
+  '90': { label: '采集超时', type: 'danger', desc: '历史遗留状态，收到回执后会自动归位' },
+  '21': { label: '海关处理中', type: 'warning', desc: '收到海关处理中回执，等待最终结果，可主动查询' },
+  '2Y': { label: '海关入库成功', type: 'success', desc: '申报数据已进入海关系统' },
+  '2N': { label: '海关入库失败', type: 'danger', desc: '海关退回：查看回执消息，改单后变更重报' },
+  '22': { label: '海关审核通过', type: 'success', desc: '海关审核通过（终态）' },
+  '23': { label: '海关转人工', type: 'warning', desc: '海关转人工审核' },
+  '24': { label: '海关退单', type: 'danger', desc: '海关退单：查看回执消息，改单后变更重报；无法修正可作废后重开' },
+  '29': { label: '已作废', type: 'info', desc: '作废申报已完成，单据/备案归档不可再报' }
 }
 export function cstLabel(s) { return customsStatusMap[s]?.label || s || '-' }
 export function cstType(s) { return customsStatusMap[s]?.type || 'info' }
+export function cstDesc(s) { return customsStatusMap[s]?.desc || '' }
+// 列头帮助文案（海关状态列问号图标 hover）：结构化对象，StatusHelp 逐行渲染
+// intro 一句定义；items 一行一个状态（type 徽标色与列表 el-tag 对应）；note 自动维护方式备注
+export const customsStatusHelp = {
+  intro: '申报数据从系统到海关的同步进度。状态名带「同步」的属于系统链路环节，带「海关」的属于海关侧处理环节。',
+  items: [
+    { code: '00', label: '未同步镜像', type: 'info', desc: '尚未写入镜像库' },
+    { code: '10', label: '已同步镜像', type: 'primary', desc: '已写镜像库等客户端采集；超时（默认2小时）列表标红，提醒打开客户端' },
+    { code: '20', label: '已同步海关', type: 'primary', desc: '客户端已采集推送，海关已受理（预录入编号已回写），等审核回执；长时间无结果可主动查询' },
+    { code: '21', label: '海关处理中', type: 'warning', desc: '收到海关处理中回执，等待最终结果，可主动查询' },
+    { code: '2Y', label: '海关入库成功', type: 'success', desc: '申报数据已进入海关系统' },
+    { code: '2N', label: '海关入库失败', type: 'danger', desc: '海关退回：查看回执消息，改单后变更重报' },
+    { code: '22', label: '海关审核通过', type: 'success', desc: '海关审核通过（终态）' },
+    { code: '23', label: '海关转人工', type: 'warning', desc: '海关转人工审核' },
+    { code: '24', label: '海关退单', type: 'danger', desc: '海关退单：查看回执消息，改单后变更重报；无法修正可作废后重开' },
+    { code: '29', label: '已作废', type: 'info', desc: '作废申报完成，单据/备案归档不可再报（终态）' },
+    { code: '90', label: '采集超时', type: 'danger', desc: '历史遗留状态，收到回执后会自动归位' }
+  ],
+  note: '回执由海关客户端采集写回，状态随之自动推进，无需人工填写。'
+}
 export const returnTypes = [
   { value: '1', label: '1-未使用料件' },
   { value: '5', label: '5-已维修货物' },
@@ -73,13 +94,26 @@ export const materialMarkTypes = [
 ]
 
 // 业务状态（doc_status）：02待审核/04已申报 为历史遗留死状态，已移除；
-// 03=审核通过（已生效扣账并推送申报，"申报中"由海关状态10/20/21联动显示）
+// 03=审核通过（企业内部审核、已记账并推送申报；"申报中"由海关状态10/20/21联动显示）
+// desc 用于列头帮助与状态标签 hover 的白话释义
 export const docStatusMap = {
-  '01': { label: '草稿', type: 'info' },
-  '03': { label: '审核通过', type: 'primary' },
-  '05': { label: '申报通过', type: 'success' },
-  '06': { label: '退单', type: 'danger' },
-  '07': { label: '已作废', type: 'info' }
+  '01': { label: '草稿', type: 'info', desc: '新建未审核：可修改、可删除、可提交审核' },
+  '03': { label: '审核通过', type: 'primary', desc: '企业内部审核通过并已记账推送（不是海关审核！海关结果看海关状态列）；在途（海关状态20/21）时锁定编辑' },
+  '05': { label: '申报通过', type: 'success', desc: '海关回执确认成功：单据锁定，只能作废' },
+  '06': { label: '退单', type: 'danger', desc: '海关退单后的本地处置态（对应海关 2N/24）：可修改单据后变更重报，或作废' },
+  '07': { label: '已作废', type: 'info', desc: '作废申报完成，已冲销台账，单据归档' }
+}
+// 列头帮助文案（单据状态列问号图标 hover）
+export const docStatusHelp = {
+  intro: '单据在系统内的流转进度，决定单据当前是否允许修改、删除。',
+  items: [
+    { code: '01', label: '草稿', type: 'info', desc: '新建未审核：可修改、可删除、可提交审核' },
+    { code: '03', label: '审核通过', type: 'primary', desc: '企业内部审核通过并已记账推送（不是海关审核！海关结果看海关状态列）；在途锁定编辑' },
+    { code: '05', label: '申报通过', type: 'success', desc: '海关回执确认成功：单据锁定，只能作废（终态）' },
+    { code: '06', label: '退单', type: 'danger', desc: '海关退单后的本地处置态（对应海关 2N/24）：可改单后变更重报，或作废' },
+    { code: '07', label: '已作废', type: 'info', desc: '作废申报完成，已冲销台账，单据归档（终态）' }
+  ],
+  note: '海关回执成功/退单会联动推进本状态；列表显示「申报中」= 03 且海关状态 10/20/21 在途。'
 }
 export const docStatusOptions = Object.entries(docStatusMap).map(([value, v]) => ({ value, label: v.label }))
 const declaringCustomsStatus = ['10', '20', '21']
@@ -90,6 +124,61 @@ export function docStatusLabel(status, customsStatus) {
 export function docStatusType(status, customsStatus) {
   if (status === '03' && declaringCustomsStatus.includes(customsStatus)) return 'warning'
   return docStatusMap[status]?.type || 'info'
+}
+
+// 物料备案状态（declare_status）：我方备案申报流程，决定物料能否修改/重报
+export const declareStatusMap = {
+  '0': { label: '未申报', type: 'info', icon: 'EditPen', desc: '新增默认；作废完成的物料也回到此状态，可重新备案（历史见申报日志）' },
+  '1': { label: '已申报', type: 'warning', icon: 'Clock', desc: '已写镜像库等回执，此时海关状态必为 10 已同步镜像 / 20 已同步海关 / 21 海关处理中 之一' },
+  '2': { label: '通过', type: 'success', icon: 'CircleCheckFilled', desc: '海关备案通过：物料锁定，只能变更/作废' },
+  '3': { label: '退单', type: 'danger', icon: 'CircleCloseFilled', desc: '海关退单：修正后可重新备案' }
+}
+export function declareStatusLabel(s) { return declareStatusMap[s]?.label || s || '-' }
+export function declareStatusType(s) { return declareStatusMap[s]?.type || 'info' }
+export function declareStatusIcon(s) { return declareStatusMap[s]?.icon || null }
+// 列头帮助文案（备案状态列问号图标 hover）
+export const declareStatusHelp = {
+  intro: '物料备案的申报进度，决定物料当前是否允许修改、变更或重新申报。',
+  items: [
+    { code: '0', label: '未申报', type: 'info', desc: '新增默认；作废完成的物料也回到此状态，可重新备案（历史见申报日志）' },
+    { code: '1', label: '已申报', type: 'warning', desc: '已写镜像库等回执，此时海关状态必为 10/20/21 之一' },
+    { code: '2', label: '通过', type: 'success', desc: '海关备案通过：物料锁定，只能变更/作废' },
+    { code: '3', label: '退单', type: 'danger', desc: '海关退单：修正后可重新备案' }
+  ],
+  note: '系统自动维护：保存即申报（自动申报开关开），回执由客户端采集写回后自动更新。'
+}
+// 列头帮助文案（申报日志回执状态列问号图标 hover），状态含义与 declareResultMap 对应
+export const receiptStatusHelp = {
+  intro: '海关回执结果：本次申报报文的处理结论。',
+  items: [
+    { code: 'PENDING', label: '待回执', type: 'primary', desc: '已申报等回执，由海关客户端采集写回' },
+    { code: 'Y', label: '入库成功', type: 'success', desc: '申报数据已进入海关系统' },
+    { code: 'N', label: '入库失败', type: 'danger', desc: '海关退回：查看回执消息，改单后变更重报' },
+    { code: '1', label: '通过', type: 'success', desc: '海关审核通过（料件成品备案类报文）' },
+    { code: '2', label: '转人工', type: 'warning', desc: '海关转人工审核' },
+    { code: '3', label: '退单', type: 'danger', desc: '海关退单：查看回执消息 → 改单 → 变更重报' }
+  ],
+  note: '回执结果会联动推进对应单据的「单据状态」与物料的「备案状态」。'
+}
+// 维修工单状态（order_status）：列表/详情共用；desc 供列头帮助弹层使用
+export const woStatusMap = {
+  '01': { label: '01 立项', type: 'info', desc: '工单已创建：可编辑、可删除' },
+  '02': { label: '02 维修中', type: 'primary', desc: '维修进行中，发料/收回持续流转' },
+  '03': { label: '03 已收齐', type: 'success', desc: '发出料件已全部收回，待出清' },
+  '04': { label: '04 已出清', type: 'warning', desc: '料件成品已出清（复运出境/销毁等），可执行结案' },
+  '05': { label: '05 已结案', type: 'danger', desc: '结案归档终态，不可再编辑' }
+}
+// 列头帮助文案（维修工单状态列问号图标 hover）
+export const orderStatusHelp = {
+  intro: '维修工单流转：一票工单从立项到结案的进度。',
+  items: [
+    { code: '01', label: '立项', type: 'info', desc: '工单已创建：可编辑、可删除' },
+    { code: '02', label: '维修中', type: 'primary', desc: '维修进行中，发料/收回持续流转' },
+    { code: '03', label: '已收齐', type: 'success', desc: '发出料件已全部收回，待出清' },
+    { code: '04', label: '已出清', type: 'warning', desc: '料件成品已出清（复运出境/销毁等），可执行结案' },
+    { code: '05', label: '已结案', type: 'danger', desc: '结案归档终态，不可再编辑' }
+  ],
+  note: '「结案」需在 04 已出清 后执行；删除仅限 01 立项。'
 }
 
 /**
@@ -147,8 +236,8 @@ export const declareResultIconMap = {
 }
 export function declResultIcon(s) { return declareResultIconMap[s || 'PENDING'] || null }
 
-/** 时间短格式 MM-dd HH:mm（完整时间用 fmtTimeFull 配 tooltip） */
-export function fmtTimeShort(t) { return t ? String(t).replace('T', ' ').slice(5, 16) : '-' }
+/** 列表时间格式 yyyy-MM-dd HH:mm（含秒全量用 fmtTimeFull 配 tooltip） */
+export function fmtTimeShort(t) { return t ? String(t).replace('T', ' ').slice(0, 16) : '-' }
 export function fmtTimeFull(t) { return t ? String(t).replace('T', ' ').slice(0, 19) : '-' }
 
 /** 数字千分位展示（最多保留 6 位小数） */

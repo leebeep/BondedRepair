@@ -37,8 +37,15 @@
       <el-table-column label="是否保税" width="90" align="center" column-key="isBonded" :filters="isBondedFilters">
         <template #default="s"><el-tag size="small" :type="s.row.isBonded === '1' ? 'primary' : 'info'">{{ s.row.isBonded === '1' ? '保税' : '非保税' }}</el-tag></template>
       </el-table-column>
-      <el-table-column label="当前结存" prop="qty" width="120" align="center">
+      <el-table-column label="企业库存" prop="qty" width="120" align="center">
         <template #default="s"><span :class="{ 'qty-minus': Number(s.row.qty) < 0 }">{{ fmtThousand(s.row.qty) }}</span></template>
+      </el-table-column>
+      <el-table-column label="海关库存" prop="customsQty" width="120" align="center">
+        <template #default="s">
+          <el-tooltip content="海关确认口径：按终审通过（海关状态22）的入库/出库单自动计算 = 入库成功累计 − 出库成功累计" placement="top">
+            <span>{{ fmtThousand(s.row.customsQty) }}</span>
+          </el-tooltip>
+        </template>
       </el-table-column>
       <el-table-column label="最近变动时间" width="140" align="center">
         <template #default="s">

@@ -42,6 +42,8 @@ public class BrMaterialServiceImpl implements IBrMaterialService
 
     @Autowired
     private com.ruoyi.system.service.ISysConfigService configService;
+    @Autowired
+    private com.ruoyi.bonded.service.BrCollectStale collectStale;
 
     /** 物料编号自动生成开关（未配置视为开） */
     public boolean isAutoNoEnabled()
@@ -87,7 +89,9 @@ public class BrMaterialServiceImpl implements IBrMaterialService
     @Override
     public List<BrMaterial> selectBrMaterialList(BrMaterial material)
     {
-        return materialMapper.selectBrMaterialList(material);
+        List<BrMaterial> list = materialMapper.selectBrMaterialList(material);
+        for (BrMaterial m : list) { m.setStale(collectStale.isStale(m.getCustomsStatus(), m.getUpdateTime())); }
+        return list;
     }
 
     @Override
@@ -188,14 +192,20 @@ public class BrMaterialServiceImpl implements IBrMaterialService
                 throw new ServiceException("物料 id=" + id + " 不存在");
             }
             checkDeclareAllowed(material, executeType);
-            if ("1".equals(executeType))
+            // 公服已受理建档（有预录入编号）的退单物料，重报自动升级为变更口径并携带原编号，避免公服判"物料已存在"
+            String exec = executeType;
+            if ("1".equals(exec) && StringUtils.isNotEmpty(material.getUuid()))
+            {
+                exec = "2";
+            }
+            if ("1".equals(exec))
             {
                 validate(material);
             }
 
-            Epd101Data data = buildEpd101(material, executeType);
+            Epd101Data data = buildEpd101(material, exec);
             // 变更/作废（executeType=2/3）必须携带原预录入编号（规范 §2.2.x）
-            String lastUuid = "1".equals(executeType) ? null : material.getUuid();
+            String lastUuid = "1".equals(exec) ? null : material.getUuid();
             data.setUuid(lastUuid);
             epd101DataMapper.insertEpd101Data(data);
 
@@ -206,11 +216,11 @@ public class BrMaterialServiceImpl implements IBrMaterialService
             log.setMirrorTable("epd101_data");
             log.setMirrorRowId(data.getId());
             log.setBizNo(material.getMaterialCd());
-            log.setExecuteType(executeType);
+            log.setExecuteType(exec);
             log.setUuid(StringUtils.defaultString(lastUuid, StringUtils.EMPTY));
             declareLogMapper.insertBrDeclareLog(log);
 
-            materialMapper.updateDeclareResult(id, lastUuid, "1", "10", executeType);
+            materialMapper.updateDeclareResult(id, lastUuid, "1", "10", exec);
             count++;
         }
         return count;
@@ -231,8 +241,12 @@ public class BrMaterialServiceImpl implements IBrMaterialService
         d.setgType(m.getgType());
         d.setgModel(StringUtils.defaultString(m.getgModel(), "无"));
         d.setIsBonded(m.getIsBonded());
-        d.setCodeTs(m.getCodeTs());
-        d.setgName(m.getgName());
+        // 非保税不下发 HS 编码/商品名称（公服对非保税 HS 会做库内校验易判不合规，保税才申报 HS）
+        if ("1".equals(m.getIsBonded()))
+        {
+            d.setCodeTs(m.getCodeTs());
+            d.setgName(m.getgName());
+        }
         d.setCalcUnit(m.getCalcUnit());
         d.setUnit1(m.getUnit1());
         d.setUnit2(m.getUnit2());
@@ -298,6 +312,15 @@ public class BrMaterialServiceImpl implements IBrMaterialService
             if (StringUtils.isEmpty(m.getUnit1()))
             {
                 throw new ServiceException("保税货物必填法定计量单位（规范 §2.2.1）");
+            }
+            // 公服校验保税状态下毛净重必填，申报前先拦下避免回执失败
+            if (m.getTotalGrossWt() == null)
+            {
+                throw new ServiceException("保税货物必填货物毛重");
+            }
+            if (m.getTotalNetWt() == null)
+            {
+                throw new ServiceException("保税货物必填货物净重");
             }
         }
         if (StringUtils.isEmpty(m.getgModel()))

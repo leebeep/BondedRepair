@@ -15,6 +15,10 @@
         <result property="resultStatus" column="result_status"/>
         <result property="msg" column="msg"/>
         <result property="resultTime" column="result_time"/>
+        <result property="receiptSource" column="receipt_source"/>
+        <result property="queryCount" column="query_count"/>
+        <result property="queryTime" column="query_time"/>
+        <result property="receiptHistory" column="receipt_history"/>
         <result property="syncFlag" column="sync_flag"/>
         <result property="createTime" column="create_time"/>
     </resultMap>
@@ -27,13 +31,27 @@
     </insert>
 
     <select id="selectPendingLogs" parameterType="int" resultMap="BrDeclareLogResult">
-        select * from br_declare_log where sync_flag = '0' order by id limit #{limit}
+        select * from br_declare_log where sync_flag in ('0', '1') order by id limit #{limit}
     </select>
+
+    <!-- 按 uuid 定位申报日志（主动查询记账用；进入 20/21 的日志必已由轮询回填 uuid） -->
+    <select id="selectLogByUuid" resultMap="BrDeclareLogResult">
+        select * from br_declare_log where biz_type = #{bizType} and uuid = #{uuid} order by id desc limit 1
+    </select>
+
+    <!-- 主动查询记账：次数与最近查询时间（次数由服务层跨日归零后写入） -->
+    <update id="updateQueryMark">
+        update br_declare_log set query_count = #{queryCount}, query_time = #{queryTime} where id = #{id}
+    </update>
 
     <update id="updateReceipt" parameterType="BrDeclareLog">
         update br_declare_log
-        set uuid = #{uuid}, result_status = #{resultStatus}, msg = #{msg}, result_time = #{resultTime},
-            sync_flag = '1'
+        set uuid = #{uuid},
+            result_status = #{resultStatus}, msg = #{msg}, result_time = #{resultTime},
+            receipt_source = #{receiptSource},
+            <if test="queryCount != null">query_count = #{queryCount}, query_time = #{queryTime},</if>
+            receipt_history = #{receiptHistory},
+            sync_flag = #{syncFlag}
         where id = #{id}
     </update>
 

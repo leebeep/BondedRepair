@@ -22,7 +22,15 @@ public class BrDeclareLog
     private String resultStatus;
     private String msg;
     private Date resultTime;
-    /** 0-已写镜像待回执 1-已回执 */
+    /** 最近回执来源: 1-客户端回写镜像库 2-公服主动查询接口 */
+    private String receiptSource;
+    /** 当日主动查询次数(跨日自动归零) */
+    private Integer queryCount;
+    /** 最近一次主动查询时间 */
+    private Date queryTime;
+    /** 回执历史JSON数组[{source,resultStatus,msg,resultTime}]，结果变化时追加 */
+    private String receiptHistory;
+    /** 回执进度: 0-待回执(未收到任何回执) 1-已受理(uuid已回写) 2-已终态(2Y/2N/22/23/24/29) */
     private String syncFlag;
     private Date createTime;
 
@@ -59,6 +67,14 @@ public class BrDeclareLog
     public void setMsg(String msg) { this.msg = msg; }
     public Date getResultTime() { return resultTime; }
     public void setResultTime(Date resultTime) { this.resultTime = resultTime; }
+    public String getReceiptSource() { return receiptSource; }
+    public void setReceiptSource(String receiptSource) { this.receiptSource = receiptSource; }
+    public Integer getQueryCount() { return queryCount; }
+    public void setQueryCount(Integer queryCount) { this.queryCount = queryCount; }
+    public Date getQueryTime() { return queryTime; }
+    public void setQueryTime(Date queryTime) { this.queryTime = queryTime; }
+    public String getReceiptHistory() { return receiptHistory; }
+    public void setReceiptHistory(String receiptHistory) { this.receiptHistory = receiptHistory; }
     public String getSyncFlag() { return syncFlag; }
     public void setSyncFlag(String syncFlag) { this.syncFlag = syncFlag; }
     public Date getCreateTime() { return createTime; }

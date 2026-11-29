@@ -16,10 +16,11 @@
       <el-col :span="1.5"><el-button type="primary" plain icon="Plus" v-hasPermi="['bonded:wo:add']" @click="handleAdd">新建工单</el-button></el-col>
     </el-row>
     <el-table v-loading="loading" :data="rows" @filter-change="onFilterChange">
-      <el-table-column label="工单号" prop="workNo" width="180" align="center">
+      <el-table-column label="工单号" prop="workNo" width="160" align="center">
         <template #default="s"><el-link type="primary" :underline="false" @click="handleDetail(s.row)">{{ s.row.workNo }}</el-link></template>
       </el-table-column>
-      <el-table-column label="状态" width="110" align="center" column-key="orderStatus" :filters="statusFilters">
+      <el-table-column width="110" align="center" column-key="orderStatus" :filters="statusFilters">
+        <template #header><StatusHelp title="状态" :help="orderStatusHelp" /></template>
         <template #default="s">
           <el-tag :type="woStatusMap[s.row.orderStatus]?.type || 'info'">{{ woStatusMap[s.row.orderStatus]?.label || s.row.orderStatus }}</el-tag>
         </template>
@@ -32,7 +33,7 @@
       <el-table-column label="计划完工日期" width="120" align="center">
         <template #default="s">{{ (s.row.finishDate || '').slice(0, 10) || '-' }}</template>
       </el-table-column>
-      <el-table-column label="备注" prop="remark" min-width="140" show-overflow-tooltip align="center">
+      <el-table-column label="备注" prop="remark" min-width="160" show-overflow-tooltip align="center">
         <template #default="s">{{ s.row.remark || '-' }}</template>
       </el-table-column>
       <el-table-column label="操作" width="160" align="center" fixed="right">
@@ -65,17 +66,11 @@
 
 <script setup name="WorkOrder">
 import { listWorkOrder, getWorkOrder, addWorkOrder, updWorkOrder, delWorkOrder, nextWorkOrderNo, closeWorkOrder } from '@/api/bonded/workorder'
-import { enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
+import { woStatusMap, orderStatusHelp, enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
+import StatusHelp from '../components/StatusHelp.vue'
 const { proxy } = getCurrentInstance()
 const router = useRouter()
 
-const woStatusMap = {
-  '01': { label: '01 立项', type: 'info' },
-  '02': { label: '02 维修中', type: 'primary' },
-  '03': { label: '03 已收齐', type: 'success' },
-  '04': { label: '04 已出清', type: 'warning' },
-  '05': { label: '05 已结案', type: 'danger' }
-}
 const statusFilters = enumToFilters(woStatusMap)
 
 const rows = ref([]); const loading = ref(false); const total = ref(0)

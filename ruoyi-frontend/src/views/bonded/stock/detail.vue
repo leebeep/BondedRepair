@@ -51,7 +51,7 @@
         <el-table-column label="计量单位" width="90" align="center">
           <template #default="s">{{ customsUnitLabel(stock.calcUnit) }}</template>
         </el-table-column>
-        <el-table-column label="发生时间" width="110" align="center">
+        <el-table-column label="发生时间" width="150" align="center">
           <template #default="s">
             <el-tooltip :content="fmtTimeFull(s.row.createTime)" placement="top"><span>{{ fmtTimeShort(s.row.createTime) }}</span></el-tooltip>
           </template>

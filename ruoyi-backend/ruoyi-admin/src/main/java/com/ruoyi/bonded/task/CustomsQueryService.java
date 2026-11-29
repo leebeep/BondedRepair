@@ -26,8 +26,8 @@ import com.ruoyi.common.utils.StringUtils;
 
 /**
  * 主动查询补偿（公服查询接口 executeType=4）：
- * 扫描已采集/申报中(20/21) 超 30 分钟无回执的 uuid，调公服查询接口，
- * 回执写回镜像表，再由 BrReceiptPollTask 统一回读更新业务单据。
+ * 扫描已同步海关/海关处理中(20/21) 超 30 分钟无回执的 uuid，调公服查询接口，
+ * 回执写回镜像表并经 BrReceiptApplier 直接落库（来源=2 留痕），当日每单最多 10 次。
  *
  * 配置（均为 sys_config 参数设置项；url/appKey 任一未配置则任务自动跳过，仅镜像轮询兜底）：
  *   br.query.api.url        公服查询接口地址（规范 §2.3.2 固定值）
@@ -47,6 +47,11 @@ public class CustomsQueryService
     @Autowired private ISysConfigService configService;
     @Autowired private BrSyncMapper syncMapper;
     @Autowired private CustomsMirrorMapper mirrorMapper;
+    @Autowired private com.ruoyi.bonded.mapper.BrDeclareLogMapper declareLogMapper;
+    @Autowired private BrReceiptApplier applier;
+
+    /** 主动查询当日每单上限（PRD §5.7） */
+    private static final int MAX_QUERY_PER_DAY = 10;
 
     @Value("${br.query.api.privateKey:}")
     private String privateKeyFromYml;
@@ -108,6 +113,20 @@ public class CustomsQueryService
         {
             try
             {
+                // 定位申报日志；进入 20/21 的日志必已由轮询回填 uuid
+                com.ruoyi.bonded.domain.BrDeclareLog logRow = declareLogMapper.selectLogByUuid(bizType, uuid);
+                if (logRow == null)
+                {
+                    log.warn("{} 主动查询未找到申报日志 uuid={}", bizType, uuid);
+                    continue;
+                }
+                // 当日限额（跨日自动归零），超限跳过
+                Date now = new Date();
+                int queried = sameDay(logRow.getQueryTime(), now) && logRow.getQueryCount() != null ? logRow.getQueryCount() : 0;
+                if (queried >= MAX_QUERY_PER_DAY)
+                {
+                    continue;
+                }
                 Map<String, String> payload = new HashMap<>();
                 payload.put("executeType", "4");
                 payload.put("bizType", bizType);
@@ -127,6 +146,10 @@ public class CustomsQueryService
                 {
                     continue;
                 }
+                // 公服接口受理成功即计次（网络异常不计），跨日归零
+                declareLogMapper.updateQueryMark(logRow.getId(), queried + 1, now);
+                logRow.setQueryCount(queried + 1);
+                logRow.setQueryTime(now);
                 Object dataObj = resp.get("data");
                 Map<String, Object> receipt = null;
                 if (dataObj instanceof Map)
@@ -146,7 +169,11 @@ public class CustomsQueryService
                 String msg = (String) receipt.get("msg");
                 Object rt = receipt.get("resultTime");
                 Date resultTime = rt instanceof Date ? (Date) rt : new Date();
-                covered += updateMirror(bizType, uuid, resultStatus, msg, resultTime);
+                // 回执写回镜像表（保持镜像库为权威数据），并经共用组件直接落库：来源=2、历史追加、终态关闸
+                updateMirror(bizType, uuid, resultStatus, msg, resultTime);
+                String customs = applier.applyResult(logRow, uuid, resultStatus, msg, resultTime, BrReceiptApplier.SOURCE_QUERY);
+                covered++;
+                log.info("{} 主动查询回执: uuid={} result={} customs={}", bizType, uuid, resultStatus, customs);
             }
             catch (Exception e)
             {
@@ -154,6 +181,12 @@ public class CustomsQueryService
             }
         }
         return covered;
+    }
+
+    /** 是否同一天（当日限额归零判断） */
+    private boolean sameDay(Date a, Date b)
+    {
+        return a != null && org.apache.commons.lang3.time.DateUtils.isSameDay(a, b);
     }
 
     private int updateMirror(String bizType, String uuid, String resultStatus, String msg, Date resultTime)

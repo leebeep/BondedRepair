@@ -34,6 +34,7 @@ public class BrInboundServiceImpl implements IBrInboundService
     @Autowired private BrLedgerService ledgerService;
     @Autowired private com.ruoyi.bonded.service.BrDeclareSupport declareSupport;
     @Autowired private BrPushSwitch pushSwitch;
+    @Autowired private com.ruoyi.bonded.service.BrCollectStale collectStale;
 
     /** 入库单号自动生成前缀参数（sys_config，可在 参数设置 中修改） */
     public static final String INBOUND_NO_PREFIX_KEY = "br.inbound.no.prefix";
@@ -61,7 +62,11 @@ public class BrInboundServiceImpl implements IBrInboundService
     public List<BrInbound> selectList(BrInbound inbound)
     {
         List<BrInbound> list = inboundMapper.selectList(inbound);
-        for (BrInbound h : list) { h.setItems(inboundMapper.selectItemsByInboundId(h.getId())); }
+        for (BrInbound h : list)
+        {
+            h.setItems(inboundMapper.selectItemsByInboundId(h.getId()));
+            h.setStale(collectStale.isStale(h.getCustomsStatus(), h.getUpdateTime()));
+        }
         return list;
     }
 

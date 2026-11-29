@@ -114,13 +114,6 @@
         where id = #{id}
     </update>
 
-    <update id="markCollectTimeout">
-        update br_material m
-        join br_declare_log l on l.biz_table = 'br_material' and l.biz_id = m.id and l.sync_flag = '0'
-        set m.customs_status = '90'
-        where m.customs_status = '10' and l.create_time &lt; date_sub(now(), interval #{hours} hour)
-    </update>
-
     <delete id="deleteBrMaterialByIds">
         update br_material set del_flag = '2' where id in
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
