@@ -18,6 +18,9 @@ public interface IBrReceiveService
     /** 新增（工单有服务费且未包含 returnType=8 行时自动生成服务费行） */
     public int insert(BrReceive receive);
 
+    /** 批量导入预检：与 insert 相同的只读校验，不合格抛 ServiceException */
+    public void validateForImport(BrReceive receive);
+
     public int update(BrReceive receive);
 
     public int deleteByIds(Long[] ids);

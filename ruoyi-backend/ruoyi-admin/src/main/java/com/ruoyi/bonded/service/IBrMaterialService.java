@@ -14,6 +14,9 @@ public interface IBrMaterialService
 
     public int insertBrMaterial(BrMaterial material);
 
+    /** 批量导入预检：与新增相同的只读字段校验，不合格抛 ServiceException */
+    public void validateForImport(BrMaterial material);
+
     public int updateBrMaterial(BrMaterial material);
 
     public int deleteBrMaterialByIds(Long[] ids);

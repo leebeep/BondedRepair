@@ -106,6 +106,12 @@ public class BrIssueServiceImpl implements IBrIssueService
     }
 
     @Override
+    public void validateForImport(BrIssue issue)
+    {
+        validate(issue, null);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public int update(BrIssue issue)
     {

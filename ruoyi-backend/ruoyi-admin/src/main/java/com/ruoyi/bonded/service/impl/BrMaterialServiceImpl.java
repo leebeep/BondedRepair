@@ -311,6 +311,12 @@ public class BrMaterialServiceImpl implements IBrMaterialService
         }
     }
 
+    @Override
+    public void validateForImport(BrMaterial material)
+    {
+        validate(material);
+    }
+
     /** 数据预检：复刻客户端校验规则，减少采集失败 */
     private void validate(BrMaterial m)
     {

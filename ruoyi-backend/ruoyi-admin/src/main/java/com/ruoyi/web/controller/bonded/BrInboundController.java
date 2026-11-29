@@ -9,8 +9,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import com.ruoyi.bonded.domain.BrInbound;
+import com.ruoyi.bonded.service.BrImportService;
 import com.ruoyi.bonded.service.IBrInboundService;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
@@ -27,6 +30,9 @@ public class BrInboundController extends BaseController
 {
     @Autowired
     private IBrInboundService inboundService;
+
+    @Autowired
+    private BrImportService importService;
 
     @PreAuthorize("@ss.hasPermi('bonded:in:list')")
     @GetMapping("/list")
@@ -89,5 +95,21 @@ public class BrInboundController extends BaseController
     public AjaxResult declare(@PathVariable("executeType") String executeType, @PathVariable Long[] ids)
     {
         return toAjax(inboundService.declare(ids, executeType));
+    }
+
+    /** 批量导入（双 sheet：入库单表头/入库单明细），全批原子：任一不合格整批不落库 */
+    @PreAuthorize("@ss.hasPermi('bonded:in:import')")
+    @Log(title = "入库单导入", businessType = BusinessType.IMPORT)
+    @PostMapping("/importData")
+    public AjaxResult importData(MultipartFile file)
+    {
+        return importService.importInbound(file);
+    }
+
+    @PreAuthorize("@ss.hasPermi('bonded:in:import')")
+    @PostMapping("/importTemplate")
+    public void importTemplate(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException
+    {
+        BrImportService.writeTemplate(response, "inbound_import_template.xlsx", "入库单批量导入模板_V1.0.xlsx");
     }
 }

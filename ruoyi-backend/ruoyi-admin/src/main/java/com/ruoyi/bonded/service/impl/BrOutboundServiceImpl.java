@@ -91,6 +91,15 @@ public class BrOutboundServiceImpl implements IBrOutboundService
     }
 
     @Override
+    public void validateForImport(BrOutbound outbound)
+    {
+        // 与 insert 相同的前置：单证编号默认=出库单号，再做同款校验（含 busiType=05 服务费行检查）
+        outbound.setBusiFormNum(StringUtils.defaultString(outbound.getBusiFormNum(), outbound.getOutboundNo()));
+        validate(outbound, null);
+        checkServiceFeeLine(outbound);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public int update(BrOutbound outbound)
     {

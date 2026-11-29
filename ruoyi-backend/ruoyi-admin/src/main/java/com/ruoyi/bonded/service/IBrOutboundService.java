@@ -17,6 +17,9 @@ public interface IBrOutboundService
 
     public int insert(BrOutbound outbound);
 
+    /** 批量导入预检：与 insert 相同的只读校验（含单证编号默认值与服务费行检查），不合格抛 ServiceException */
+    public void validateForImport(BrOutbound outbound);
+
     public int update(BrOutbound outbound);
 
     public int deleteByIds(Long[] ids);

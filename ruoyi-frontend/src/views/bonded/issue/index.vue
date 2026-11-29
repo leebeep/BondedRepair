@@ -21,6 +21,7 @@
     </el-form>
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5"><el-button type="primary" plain icon="Plus" @click="handleAdd">新增</el-button></el-col>
+      <el-col :span="1.5"><el-button plain icon="Upload" v-hasPermi="['bonded:issue:import']" @click="handleImport">导入</el-button></el-col>
     </el-row>
     <br-table-skeleton v-if="firstLoading" :rows="6" :cols="8" />
     <el-table v-else v-loading="loading" :data="rows" @filter-change="onFilterChange">
@@ -63,6 +64,7 @@
     </el-table>
     <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
     <DeclareReceiptDialog v-model="receiptVisible" biz-table="br_issue" :biz-id="receiptBizId" :biz-no="receiptBizNo" />
+    <excel-import-dialog ref="importRef" title="发料单导入" action="/bonded/issue/importData" template-action="/bonded/issue/importTemplate" template-file-name="发料单批量导入模板_V1.0.xlsx" :show-update-support="false" @success="getList" />
   </div>
 </template>
 
@@ -72,6 +74,7 @@ import StatusHelp from '../components/StatusHelp.vue'
 import BrStatusTag from '../components/BrStatusTag.vue'
 import { cstLabel, customsStatusMap, docStatusOptions, docStatusHelp, customsStatusHelp, allowedExecTypes, fmtTimeShort, fmtTimeFull, enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
 import DeclareReceiptDialog from '../components/DeclareReceiptDialog.vue'
+import ExcelImportDialog from '@/components/ExcelImportDialog'
 import { useMaterialCache } from '@/composables/useMaterialCache'
 const { proxy } = getCurrentInstance()
 const router = useRouter()
@@ -111,6 +114,8 @@ function itemCdSummary(row) {
 }
 
 function handleAdd() { router.push('/bonded/issue-form/index') }
+const importRef = ref(null)
+function handleImport() { importRef.value.open() }
 function handleEdit(row) { router.push('/bonded/issue-form/index/' + row.id) }
 // 复制：以历史单据为模板进入录入页（新单号/当前时间，货物来源清空待选）
 function handleCopy(row) { router.push({ path: '/bonded/issue-form/index', query: { copyFrom: row.id } }) }

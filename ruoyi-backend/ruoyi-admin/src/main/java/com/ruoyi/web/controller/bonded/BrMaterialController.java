@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import com.ruoyi.bonded.domain.BrMaterial;
+import com.ruoyi.bonded.service.BrImportService;
 import com.ruoyi.bonded.service.IBrMaterialService;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
@@ -30,6 +32,9 @@ public class BrMaterialController extends BaseController
 {
     @Autowired
     private IBrMaterialService materialService;
+
+    @Autowired
+    private BrImportService importService;
 
     @PreAuthorize("@ss.hasPermi('bonded:material:list')")
     @GetMapping("/list")
@@ -96,5 +101,21 @@ public class BrMaterialController extends BaseController
     public AjaxResult declare(@PathVariable("executeType") String executeType, @PathVariable Long[] ids)
     {
         return toAjax(materialService.declareEPD101(ids, executeType));
+    }
+
+    /** 物料备案批量导入（单 sheet），全批原子；updateSupport=true 覆盖未申报/退单物料 */
+    @PreAuthorize("@ss.hasPermi('bonded:material:import')")
+    @Log(title = "物料清单导入", businessType = BusinessType.IMPORT)
+    @PostMapping("/importData")
+    public AjaxResult importData(MultipartFile file, boolean updateSupport)
+    {
+        return importService.importMaterial(file, updateSupport);
+    }
+
+    @PreAuthorize("@ss.hasPermi('bonded:material:import')")
+    @PostMapping("/importTemplate")
+    public void importTemplate(HttpServletResponse response) throws java.io.IOException
+    {
+        BrImportService.writeTemplate(response, "material_import_template.xlsx", "物料备案批量导入模板_V1.0.xlsx");
     }
 }

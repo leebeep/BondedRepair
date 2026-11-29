@@ -13,6 +13,9 @@ public interface BrMaterialMapper
 
     public BrMaterial selectBrMaterialByBizKey(BrMaterial material);
 
+    /** 导入反查：物料编号精确匹配的全部有效备案行（可能多版本/多计量单位） */
+    public List<BrMaterial> selectBrMaterialByCd(@Param("materialCd") String materialCd);
+
     public List<BrMaterial> selectBrMaterialList(BrMaterial material);
 
     public int insertBrMaterial(BrMaterial material);

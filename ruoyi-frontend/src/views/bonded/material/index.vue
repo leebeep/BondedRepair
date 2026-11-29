@@ -33,6 +33,9 @@
       <el-col :span="1.5">
         <el-button type="info" plain icon="Download" v-hasPermi="['bonded:material:export']" @click="handleExport">导出</el-button>
       </el-col>
+      <el-col :span="1.5">
+        <el-button plain icon="Upload" v-hasPermi="['bonded:material:import']" @click="handleImport">导入</el-button>
+      </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
@@ -95,11 +98,13 @@
       </el-table-column>
     </el-table>
     <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
+    <excel-import-dialog ref="importRef" title="物料备案导入" action="/bonded/material/importData" template-action="/bonded/material/importTemplate" template-file-name="物料备案批量导入模板_V1.0.xlsx" update-support-label="覆盖已存在物料（仅未申报/退单可覆盖）" @success="getList" />
   </div>
 </template>
 
 <script setup name="Material">
 import { listMaterial, delMaterial, declareMaterial } from '@/api/bonded/material'
+import ExcelImportDialog from '@/components/ExcelImportDialog'
 import { customsUnitLabel } from '@/utils/customsUnits'
 import StatusHelp from '../components/StatusHelp.vue'
 import BrStatusTag from '../components/BrStatusTag.vue'
@@ -180,6 +185,9 @@ function handleDeclare(executeType, row) {
 function handleAdd() {
   router.push('/bonded/material-form/index')
 }
+
+const importRef = ref(null)
+function handleImport() { importRef.value.open() }
 
 // 修改：跳转录入页
 function handleUpdate(row) {

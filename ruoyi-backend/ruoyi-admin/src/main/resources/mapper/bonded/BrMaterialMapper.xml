@@ -74,6 +74,12 @@
         limit 1
     </select>
 
+    <select id="selectBrMaterialByCd" resultMap="BrMaterialResult">
+        <include refid="selectVo"/>
+        where del_flag = '0' and material_cd = #{materialCd}
+        order by id desc
+    </select>
+
     <insert id="insertBrMaterial" parameterType="BrMaterial" useGeneratedKeys="true" keyProperty="id">
         insert into br_material (material_cd, version, calc_unit, material_name, mark_type, g_type, is_bonded,
             code_ts, g_name, g_model, unit1, unit2, duty_mode, total_gross_wt, total_net_wt,

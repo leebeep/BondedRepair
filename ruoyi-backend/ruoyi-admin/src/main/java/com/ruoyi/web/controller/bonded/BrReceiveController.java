@@ -9,8 +9,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import com.ruoyi.bonded.domain.BrReceive;
+import com.ruoyi.bonded.service.BrImportService;
 import com.ruoyi.bonded.service.BrWorkOrderService;
 import com.ruoyi.bonded.service.IBrReceiveService;
 import com.ruoyi.common.annotation.Log;
@@ -31,6 +34,9 @@ public class BrReceiveController extends BaseController
 
     @Autowired
     private BrWorkOrderService workOrderService;
+
+    @Autowired
+    private BrImportService importService;
 
     /** 按维修工单号查工单（收料表单带出服务费总额/币制；不存在返回 null） */
     @PreAuthorize("@ss.hasPermi('bonded:rcv:query')")
@@ -101,5 +107,21 @@ public class BrReceiveController extends BaseController
     public AjaxResult declare(@PathVariable("executeType") String executeType, @PathVariable Long[] ids)
     {
         return toAjax(receiveService.declare(ids, executeType));
+    }
+
+    /** 批量导入（双 sheet：收料单表头/收料单明细），全批原子；服务费行由系统按工单自动生成 */
+    @PreAuthorize("@ss.hasPermi('bonded:rcv:import')")
+    @Log(title = "收料单导入", businessType = BusinessType.IMPORT)
+    @PostMapping("/importData")
+    public AjaxResult importData(MultipartFile file)
+    {
+        return importService.importReceive(file);
+    }
+
+    @PreAuthorize("@ss.hasPermi('bonded:rcv:import')")
+    @PostMapping("/importTemplate")
+    public void importTemplate(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException
+    {
+        BrImportService.writeTemplate(response, "receive_import_template.xlsx", "收料单批量导入模板_V1.0.xlsx");
     }
 }

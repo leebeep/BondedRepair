@@ -9,8 +9,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import com.ruoyi.bonded.domain.BrIssue;
+import com.ruoyi.bonded.service.BrImportService;
 import com.ruoyi.bonded.service.IBrIssueService;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
@@ -27,6 +30,9 @@ public class BrIssueController extends BaseController
 {
     @Autowired
     private IBrIssueService issueService;
+
+    @Autowired
+    private BrImportService importService;
 
     @PreAuthorize("@ss.hasPermi('bonded:issue:list')")
     @GetMapping("/list")
@@ -91,5 +97,21 @@ public class BrIssueController extends BaseController
     public AjaxResult declare(@PathVariable("executeType") String executeType, @PathVariable Long[] ids)
     {
         return toAjax(issueService.declare(ids, executeType));
+    }
+
+    /** 批量导入（双 sheet：发料单表头/发料单明细），全批原子 */
+    @PreAuthorize("@ss.hasPermi('bonded:issue:import')")
+    @Log(title = "发料单导入", businessType = BusinessType.IMPORT)
+    @PostMapping("/importData")
+    public AjaxResult importData(MultipartFile file)
+    {
+        return importService.importIssue(file);
+    }
+
+    @PreAuthorize("@ss.hasPermi('bonded:issue:import')")
+    @PostMapping("/importTemplate")
+    public void importTemplate(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException
+    {
+        BrImportService.writeTemplate(response, "issue_import_template.xlsx", "发料单批量导入模板_V1.0.xlsx");
     }
 }

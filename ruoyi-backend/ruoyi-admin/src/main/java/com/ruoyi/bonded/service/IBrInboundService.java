@@ -14,6 +14,9 @@ public interface IBrInboundService
 
     public int insert(BrInbound inbound);
 
+    /** 批量导入预检：与 insert 相同的只读校验，不合格抛 ServiceException */
+    public void validateForImport(BrInbound inbound);
+
     public int update(BrInbound inbound);
 
     public int deleteByIds(Long[] ids);

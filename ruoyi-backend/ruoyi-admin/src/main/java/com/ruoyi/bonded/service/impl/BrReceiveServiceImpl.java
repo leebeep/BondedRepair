@@ -111,6 +111,12 @@ public class BrReceiveServiceImpl implements IBrReceiveService
     }
 
     @Override
+    public void validateForImport(BrReceive receive)
+    {
+        validate(receive, null);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public int update(BrReceive receive)
     {

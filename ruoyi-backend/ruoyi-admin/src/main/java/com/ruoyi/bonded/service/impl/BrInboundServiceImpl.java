@@ -96,6 +96,12 @@ public class BrInboundServiceImpl implements IBrInboundService
     }
 
     @Override
+    public void validateForImport(BrInbound inbound)
+    {
+        validate(inbound, null);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public int update(BrInbound inbound)
     {
