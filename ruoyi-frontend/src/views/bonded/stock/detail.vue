@@ -43,7 +43,7 @@
         <el-table-column label="业务环节" width="110" align="center">
           <template #default="s"><el-tag size="small" :type="{ IN: 'success', ISSUE: 'warning', RCV: 'primary', OUT: 'danger' }[s.row.bizType]">{{ bizLabel[s.row.bizType] || s.row.bizType }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="数量" min-width="120" align="right" class-name="num-cell">
+        <el-table-column label="数量" min-width="120" align="center" class-name="num-cell">
           <template #default="s"><span :class="Number(s.row.qty) >= 0 ? 'qty-plus' : 'qty-minus'">{{ fmtQty(s.row.qty) }}</span></template>
         </el-table-column>
         <el-table-column label="计量单位" width="90" align="center">

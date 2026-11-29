@@ -30,35 +30,35 @@
         <el-table-column label="物料编号" width="130" show-overflow-tooltip align="center">
           <template #default="s">{{ s.row.materialCd || '-' }}</template>
         </el-table-column>
-        <el-table-column label="物料名称" min-width="170" show-overflow-tooltip align="center">
+        <el-table-column label="物料名称" min-width="150" show-overflow-tooltip align="center">
           <template #default="s">{{ s.row.materialName || '-' }}</template>
         </el-table-column>
         <el-table-column label="规格型号" prop="specificationsModels" width="140" show-overflow-tooltip align="center"/>
-        <el-table-column label="数量" width="100" align="right" class-name="num-cell">
+        <el-table-column label="数量" width="110" align="center" class-name="num-cell">
           <template #default="s">{{ fmtThousand(s.row.storageCnt) }}</template>
         </el-table-column>
-        <el-table-column label="计量单位" width="100" align="center">
+        <el-table-column label="计量单位" width="110" align="center">
           <template #default="s">{{ s.row.calcUnit ? customsUnitLabel(s.row.calcUnit) : '-' }}</template>
         </el-table-column>
-        <el-table-column label="单价" width="100" align="right" class-name="num-cell">
+        <el-table-column label="单价" width="110" align="center" class-name="num-cell">
           <template #default="s">{{ fmtThousand(s.row.price) }}</template>
         </el-table-column>
         <el-table-column label="币制" width="90" align="center">
           <template #default="s">{{ currencyLabel(s.row.currency) }}</template>
         </el-table-column>
-        <el-table-column label="总价" width="120" align="right" class-name="num-cell">
+        <el-table-column label="总价" width="120" align="center" class-name="num-cell">
           <template #default="s">{{ fmtThousand(itemTotal(s.row)) }}</template>
         </el-table-column>
         <el-table-column label="法定计量单位1" width="120" align="center">
           <template #default="s">{{ s.row.unit1 ? customsUnitLabel(s.row.unit1) : '-' }}</template>
         </el-table-column>
-        <el-table-column label="第一法定数量" width="110" align="right" class-name="num-cell">
+        <el-table-column label="第一法定数量" width="110" align="center" class-name="num-cell">
           <template #default="s">{{ fmtThousand(s.row.unit1Num) }}</template>
         </el-table-column>
         <el-table-column label="法定计量单位2" width="120" align="center">
           <template #default="s">{{ s.row.unit2 ? customsUnitLabel(s.row.unit2) : '-' }}</template>
         </el-table-column>
-        <el-table-column label="第二法定数量" width="110" align="right" class-name="num-cell">
+        <el-table-column label="第二法定数量" width="110" align="center" class-name="num-cell">
           <template #default="s">{{ fmtThousand(s.row.unit2Num) }}</template>
         </el-table-column>
         <el-table-column v-if="form.relaCustomsFormType === '01'" label="品牌类型" prop="brandType" width="100" show-overflow-tooltip align="center"/>

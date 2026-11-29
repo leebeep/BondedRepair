@@ -27,16 +27,16 @@
         <el-table-column label="收料类型" width="200" align="center">
           <template #default="s">{{ returnTypes.find(t => t.value === s.row.returnType)?.label || s.row.returnType }}</template>
         </el-table-column>
-        <el-table-column label="物料编号" width="130" show-overflow-tooltip><template #default="s">{{ itemField(s.row, 'materialCd') }}</template></el-table-column align="center">
-        <el-table-column label="物料名称" min-width="150" show-overflow-tooltip><template #default="s">{{ s.row.materialName }}</template></el-table-column align="center">
+        <el-table-column label="物料编号" width="130" align="center" show-overflow-tooltip><template #default="s">{{ itemField(s.row, 'materialCd') }}</template></el-table-column>
+        <el-table-column label="物料名称" min-width="150" align="center" show-overflow-tooltip><template #default="s">{{ s.row.materialName }}</template></el-table-column>
         <el-table-column label="版本号" width="80" align="center"><template #default="s">{{ itemField(s.row, 'version') }}</template></el-table-column>
-        <el-table-column label="规格型号" width="140" show-overflow-tooltip><template #default="s">{{ itemSpec(s.row) }}</template></el-table-column align="center">
+        <el-table-column label="规格型号" width="140" align="center" show-overflow-tooltip><template #default="s">{{ itemSpec(s.row) }}</template></el-table-column>
         <el-table-column label="是否保税" width="90" align="center"><template #default="s">{{ itemBonded(s.row) }}</template></el-table-column>
         <el-table-column label="计量单位" width="110" align="center"><template #default="s">{{ itemUnit(s.row) }}</template></el-table-column>
-        <el-table-column label="数量" width="130" align="right" class-name="num-cell">
+        <el-table-column label="数量" width="110" align="center" class-name="num-cell">
           <template #default="s">{{ fmtThousand(s.row.materialNum) }}</template>
         </el-table-column>
-        <el-table-column label="说明" width="180"><template #default="s"><span v-if="s.row.returnType === '8'" class="text-muted">系统自动生成，数量 0.1</span></template></el-table-column align="center">
+        <el-table-column label="说明" width="140" align="center" show-overflow-tooltip><template #default="s"><span v-if="s.row.returnType === '8'" class="text-muted">系统自动生成，数量 0.1</span></template></el-table-column>
       </el-table>
     </el-card>
     <el-row justify="end" class="mt16">

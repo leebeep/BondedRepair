@@ -77,7 +77,7 @@ html.dark {
   }
 }
 
-/* ---------- 数值列：等宽数字（对齐由列属性 align="right" 决定） ---------- */
+/* ---------- 数值列：等宽数字（对齐由列属性 align="center" 决定，20261129 定案全列居中） ---------- */
 .el-table .num-cell {
   font-variant-numeric: tabular-nums;
 }

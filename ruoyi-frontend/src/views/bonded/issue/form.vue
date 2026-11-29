@@ -22,16 +22,16 @@
         <el-form-item label="发料明细" required>
           <el-table :data="form.items" size="small" border empty-text="暂无明细，点击下方按钮添加" style="width: 100%">
             <el-table-column label="序号" type="index" width="55" align="center" />
-            <el-table-column label="物料编号" width="120" show-overflow-tooltip><template #default="s">{{ itemField(s.row, 'materialCd') }}</template></el-table-column align="center">
-            <el-table-column label="物料名称" min-width="140" show-overflow-tooltip><template #default="s">{{ s.row.materialName }}</template></el-table-column align="center">
+            <el-table-column label="物料编号" width="130" align="center" show-overflow-tooltip><template #default="s">{{ itemField(s.row, 'materialCd') }}</template></el-table-column>
+            <el-table-column label="物料名称" min-width="150" align="center" show-overflow-tooltip><template #default="s">{{ s.row.materialName }}</template></el-table-column>
             <el-table-column label="版本号" width="80" align="center"><template #default="s">{{ itemField(s.row, 'version') }}</template></el-table-column>
-            <el-table-column label="规格型号" width="130" show-overflow-tooltip><template #default="s">{{ itemSpec(s.row) }}</template></el-table-column align="center">
+            <el-table-column label="规格型号" width="140" align="center" show-overflow-tooltip><template #default="s">{{ itemSpec(s.row) }}</template></el-table-column>
             <el-table-column label="是否保税" width="90" align="center"><template #default="s">{{ itemBonded(s.row) }}</template></el-table-column>
             <el-table-column label="来源类型" width="120" align="center"><template #default="s">{{ sourceTypeLabel(s.row.goodsSourceType) }}</template></el-table-column>
-            <el-table-column label="来源单号" width="180" show-overflow-tooltip><template #default="s">{{ s.row.goodsSourceNo || '-' }}</template></el-table-column align="center">
-            <el-table-column label="可用余额" width="100" align="center"><template #default="s">{{ sourceAvailable(s.row) }}</template></el-table-column>
-            <el-table-column label="计量单位" width="100" align="center"><template #default="s">{{ itemUnit(s.row) }}</template></el-table-column>
-            <el-table-column label="发料数量" width="110" align="right" class-name="num-cell"><template #default="s">{{ s.row.issueQty ?? '-' }}</template></el-table-column>
+            <el-table-column label="来源单号" width="150" align="center" show-overflow-tooltip><template #default="s">{{ s.row.goodsSourceNo || '-' }}</template></el-table-column>
+            <el-table-column label="可用余额" width="110" align="center"><template #default="s">{{ sourceAvailable(s.row) }}</template></el-table-column>
+            <el-table-column label="计量单位" width="110" align="center"><template #default="s">{{ itemUnit(s.row) }}</template></el-table-column>
+            <el-table-column label="发料数量" width="110" align="center" class-name="num-cell"><template #default="s">{{ s.row.issueQty ?? '-' }}</template></el-table-column>
             <el-table-column label="操作" width="110" align="center" fixed="right">
               <template #default="s">
                 <el-button link type="primary" @click="editItem(s.$index)">编辑</el-button>

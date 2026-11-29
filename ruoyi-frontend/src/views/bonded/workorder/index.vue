@@ -28,8 +28,8 @@
           <el-tag :type="woStatusMap[s.row.orderStatus]?.type || 'info'">{{ woStatusMap[s.row.orderStatus]?.label || s.row.orderStatus }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="发料合计" width="110" align="right" class-name="num-cell"><template #default="s">{{ fmt(s.row.issuedQty) }}</template></el-table-column>
-      <el-table-column label="收回合计" width="110" align="right" class-name="num-cell"><template #default="s">{{ fmt(s.row.receivedQty) }}</template></el-table-column>
+      <el-table-column label="发料合计" width="110" align="center" class-name="num-cell"><template #default="s">{{ fmt(s.row.issuedQty) }}</template></el-table-column>
+      <el-table-column label="收回合计" width="110" align="center" class-name="num-cell"><template #default="s">{{ fmt(s.row.receivedQty) }}</template></el-table-column>
       <el-table-column label="维修服务费" width="140" align="center">
         <template #default="s">{{ s.row.serviceFee != null && Number(s.row.serviceFee) > 0 ? s.row.serviceFee + '（' + (s.row.currency || '-') + '）' : '—' }}</template>
       </el-table-column>

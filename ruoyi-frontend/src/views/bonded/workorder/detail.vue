@@ -21,13 +21,13 @@
       <el-tabs v-model="tab">
         <el-tab-pane label="发料单" name="issue">
           <el-table :data="issues" border>
-            <el-table-column label="发料单号" width="200">
+            <el-table-column label="发料单号" width="200" align="center">
               <template #default="s">
                 <span class="docno">{{ s.row.issueNo }}</span>
                 <div class="sub">{{ s.row.issueTime }}</div>
               </template>
             </el-table-column>
-            <el-table-column label="发料明细" min-width="320">
+            <el-table-column label="发料明细" min-width="320" align="center">
               <template #default="s"><div class="lines">{{ issueLines(s.row.items) }}</div></template>
             </el-table-column>
             <el-table-column label="单据状态" width="120" align="center">
@@ -40,13 +40,13 @@
         </el-tab-pane>
         <el-tab-pane label="收料单" name="receive">
           <el-table :data="receives" border>
-            <el-table-column label="收料单号" width="200">
+            <el-table-column label="收料单号" width="200" align="center">
               <template #default="s">
                 <span class="docno">{{ s.row.receiveNo }}</span>
                 <div class="sub">{{ s.row.receiveTime }}</div>
               </template>
             </el-table-column>
-            <el-table-column label="收料明细" min-width="360">
+            <el-table-column label="收料明细" min-width="360" align="center">
               <template #default="s"><div class="lines">{{ receiveLines(s.row.items) }}</div></template>
             </el-table-column>
             <el-table-column label="单据状态" width="120" align="center">
@@ -59,7 +59,7 @@
         </el-tab-pane>
         <el-tab-pane label="出库单" name="outbound">
           <el-table :data="outbounds" border>
-            <el-table-column label="出库单号" width="200">
+            <el-table-column label="出库单号" width="200" align="center">
               <template #default="s">
                 <span class="docno">{{ s.row.outboundNo }}</span>
                 <div class="sub">{{ s.row.inOutTime }}</div>
