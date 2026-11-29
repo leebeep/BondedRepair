@@ -30,6 +30,9 @@ public interface BrDeclareLogMapper
     /** 单据的全部申报日志（修改前清理未采集镜像行用） */
     public List<BrDeclareLog> selectLogsByBiz(@Param("bizTable") String bizTable, @Param("bizId") Long bizId);
 
+    /** 导出用：一批单据各自的最近一条申报日志（表头 sheet 的申报/回执列） */
+    public List<BrDeclareLog> selectLatestByBizIds(@Param("bizTable") String bizTable, @Param("bizIds") List<Long> bizIds);
+
     /** 删除单条申报日志 */
     public int deleteLogById(@Param("id") Long id);
 

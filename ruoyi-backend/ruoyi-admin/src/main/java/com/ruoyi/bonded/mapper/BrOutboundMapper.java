@@ -30,6 +30,9 @@ public interface BrOutboundMapper
 
     public List<BrOutboundItem> selectItemsByOutboundId(@Param("outboundId") Long outboundId);
 
+    /** 导出用：按单据 id 集合批查明细 */
+    public List<BrOutboundItem> selectItemsForExport(@Param("ids") List<Long> ids);
+
     public int insertItem(BrOutboundItem item);
 
     public int deleteItemsByOutboundId(@Param("outboundId") Long outboundId);

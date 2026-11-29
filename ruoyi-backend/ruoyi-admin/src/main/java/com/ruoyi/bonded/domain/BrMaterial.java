@@ -53,10 +53,21 @@ public class BrMaterial extends BaseEntity
     @Excel(name = "规格型号")
     private String gModel;
 
+    /** 法定计量单位1 / 2 */
+    @Excel(name = "法定计量单位1")
     private String unit1;
+
+    @Excel(name = "法定计量单位2")
     private String unit2;
+
+    /** 征免方式 */
+    @Excel(name = "征免方式")
     private String dutyMode;
+
+    @Excel(name = "总毛重")
     private String totalGrossWt;
+
+    @Excel(name = "总净重")
     private String totalNetWt;
 
     /** 备案状态 0-未申报 1-已申报 2-通过 3-退单 */
@@ -64,6 +75,7 @@ public class BrMaterial extends BaseEntity
     private String declareStatus;
 
     /** 预录入编号 */
+    @Excel(name = "预录入编号", width = 34)
     private String uuid;
 
     /** 海关状态 customs_status */
@@ -71,6 +83,7 @@ public class BrMaterial extends BaseEntity
     private String customsStatus;
 
     /** 执行策略 1-备案 2-变更 3-作废 */
+    @Excel(name = "执行策略")
     private String executeType;
 
     private String delFlag;
@@ -85,6 +98,12 @@ public class BrMaterial extends BaseEntity
     private List<String> declareStatusList;
     private List<String> customsStatusList;
     private List<String> executeTypeList;
+
+    /** 查询辅助：导出勾选的物料 id 集合（非空时忽略其它筛选，只导所选） */
+    private List<Long> ids;
+
+    public List<Long> getIds() { return ids; }
+    public void setIds(List<Long> ids) { this.ids = ids; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

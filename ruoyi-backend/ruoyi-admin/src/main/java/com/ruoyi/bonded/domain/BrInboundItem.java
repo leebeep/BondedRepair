@@ -25,6 +25,12 @@ public class BrInboundItem
     /** 冗余展示字段：来自物料档案（六类标记/保税标志独立展示用） */
     private String markType;
     private String isBonded;
+    /** 冗余展示字段：导出用物料档案快照（版本号/料件成品标志/HS 编码与名称/规格型号） */
+    private String version;
+    private String gType;
+    private String codeTs;
+    private String gName;
+    private String gModel;
     private BigDecimal storageCnt;
     private BigDecimal price;
     private String currency;

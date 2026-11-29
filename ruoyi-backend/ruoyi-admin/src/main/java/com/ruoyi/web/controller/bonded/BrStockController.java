@@ -41,11 +41,17 @@ public class BrStockController extends BaseController
         return getDataTable(list);
     }
 
-    /** 库存结存汇总导出（按当前筛选条件） */
+    /** 库存结存汇总导出：勾选优先只导所选物料，未勾选按当前筛选导全部 */
     @PreAuthorize("@ss.hasPermi('bonded:stock:list')")
     @PostMapping("/export")
     public void export(jakarta.servlet.http.HttpServletResponse response, BrMaterialStock query)
     {
+        if (query.getMaterialIds() != null && !query.getMaterialIds().isEmpty())
+        {
+            BrMaterialStock scoped = new BrMaterialStock();
+            scoped.setMaterialIds(query.getMaterialIds());
+            query = scoped;
+        }
         List<BrMaterialStock> list = stockMapper.selectStockSummary(query);
         com.ruoyi.common.utils.poi.ExcelUtil<BrMaterialStock> util = new com.ruoyi.common.utils.poi.ExcelUtil<>(BrMaterialStock.class);
         util.exportExcel(response, list, "物料库存结存");

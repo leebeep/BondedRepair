@@ -81,8 +81,18 @@
             <if test="syncFlag != null and syncFlag != ''">AND sync_flag = #{syncFlag}</if>
             <if test="beginTime != null and beginTime != ''">AND date_format(create_time, '%Y-%m-%d') &gt;= date_format(#{beginTime}, '%Y-%m-%d')</if>
             <if test="endTime != null and endTime != ''">AND date_format(create_time, '%Y-%m-%d') &lt;= date_format(#{endTime}, '%Y-%m-%d')</if>
+            <if test="ids != null and ids.size() > 0">AND id in <foreach collection="ids" item="di" open="(" separator="," close=")">#{di}</foreach></if>
         </where>
         order by id desc
+    </select>
+
+    <!-- 导出用：一批单据各自的最近一条申报日志（自增 id 最大即最近一次申报） -->
+    <select id="selectLatestByBizIds" resultMap="BrDeclareLogResult">
+        select l.* from br_declare_log l
+        join (select biz_id, max(id) as last_id from br_declare_log
+              where biz_table = #{bizTable} and biz_id in
+              <foreach collection="bizIds" item="bi" open="(" separator="," close=")">#{bi}</foreach>
+              group by biz_id) t on t.last_id = l.id
     </select>
 
     <select id="selectBoard" resultType="java.util.HashMap">

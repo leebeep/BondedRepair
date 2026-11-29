@@ -34,6 +34,9 @@ public class BrInboundController extends BaseController
     @Autowired
     private BrImportService importService;
 
+    @Autowired
+    private com.ruoyi.bonded.service.BrExportService exportService;
+
     @PreAuthorize("@ss.hasPermi('bonded:in:list')")
     @GetMapping("/list")
     public TableDataInfo list(BrInbound inbound)
@@ -111,5 +114,14 @@ public class BrInboundController extends BaseController
     public void importTemplate(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException
     {
         BrImportService.writeTemplate(response, "inbound_import_template.xlsx", "入库单批量导入模板_V1.0.xlsx");
+    }
+
+    /** 导出（只读）：勾选优先只导所选单据，未勾选按当前筛选导全部；双 sheet 表头 + 明细 */
+    @PreAuthorize("@ss.hasPermi('bonded:in:export')")
+    @Log(title = "入库单导出", businessType = BusinessType.EXPORT)
+    @PostMapping("/export")
+    public void export(jakarta.servlet.http.HttpServletResponse response, BrInbound inbound)
+    {
+        exportService.inbound(response, inbound);
     }
 }

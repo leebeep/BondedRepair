@@ -56,6 +56,13 @@ public class BrMaterialController extends BaseController
     @PostMapping("/export")
     public void export(HttpServletResponse response, BrMaterial material)
     {
+        // 勾选优先：ids 非空时只导所选物料，忽略页面其它筛选（与四类单据导出口径一致）
+        if (material.getIds() != null && !material.getIds().isEmpty())
+        {
+            BrMaterial scoped = new BrMaterial();
+            scoped.setIds(material.getIds());
+            material = scoped;
+        }
         List<BrMaterial> list = materialService.selectBrMaterialList(material);
         ExcelUtil<BrMaterial> util = new ExcelUtil<BrMaterial>(BrMaterial.class);
         util.exportExcel(response, list, "物料清单数据");

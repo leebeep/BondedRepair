@@ -35,6 +35,7 @@ public class BrDeclareController extends BaseController
     @Autowired private BrSyncMapper syncMapper;
     @Autowired private BrPendingSyncTask pendingSyncTask;
     @Autowired private CustomsQueryService queryService;
+    @Autowired private com.ruoyi.bonded.service.BrExportService exportService;
 
     /** 自动申报开关：查询 */
     @PreAuthorize("@ss.hasPermi('bonded:declare:list')")
@@ -106,5 +107,14 @@ public class BrDeclareController extends BaseController
         startPage();
         List<BrDeclareLog> list = declareLogMapper.selectLogList(query);
         return getDataTable(list);
+    }
+
+    /** 导出申报日志（只读）：勾选优先只导所选日志，未勾选按当前筛选导全部；单 sheet */
+    @PreAuthorize("@ss.hasPermi('bonded:declare:list')")
+    @Log(title = "申报日志导出", businessType = BusinessType.EXPORT)
+    @PostMapping("/log/export")
+    public void logExport(jakarta.servlet.http.HttpServletResponse response, BrDeclareLog query)
+    {
+        exportService.declareLog(response, query);
     }
 }

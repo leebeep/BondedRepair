@@ -26,10 +26,12 @@
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5"><el-button type="primary" plain icon="Plus" v-hasPermi="['bonded:out:add']" @click="handleAdd">新增</el-button></el-col>
       <el-col :span="1.5"><el-button plain icon="Upload" v-hasPermi="['bonded:out:import']" @click="handleImport">导入</el-button></el-col>
+      <el-col :span="1.5"><el-button type="info" plain icon="Download" v-hasPermi="['bonded:out:export']" @click="handleExport">{{ exportText }}</el-button></el-col>
     </el-row>
     <br-table-skeleton v-if="firstLoading" :rows="6" :cols="8" />
-    <el-table v-else v-loading="loading" :data="rows" @filter-change="onFilterChange">
+    <el-table v-else ref="tableRef" v-loading="loading" :data="rows" row-key="id" @filter-change="onFilterChange" @selection-change="s => selection = s">
       <template #empty><br-empty description="暂无出库单" action-text="新增出库单" @action="handleAdd" /></template>
+      <el-table-column type="selection" width="46" align="center" :reserve-selection="true" />
       <el-table-column label="出库单号" prop="outboundNo" width="160" align="center">
         <template #default="s"><el-link type="primary" :underline="false" @click="handleDetail(s.row)">{{ s.row.outboundNo }}</el-link></template>
       </el-table-column>
@@ -78,13 +80,17 @@
 import { listOutbound, delOutbound, declareOutbound } from '@/api/bonded/biz'
 import StatusHelp from '../components/StatusHelp.vue'
 import BrStatusTag from '../components/BrStatusTag.vue'
-import { cstLabel, customsStatusMap, docStatusOptions, docStatusHelp, customsStatusHelp, outboundBusiTypes as busiTypes, allowedExecTypes, fmtTimeShort, fmtTimeFull, enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
+import { cstLabel, customsStatusMap, docStatusOptions, docStatusHelp, customsStatusHelp, outboundBusiTypes as busiTypes, allowedExecTypes, fmtTimeShort, fmtTimeFull, enumToFilters, applyFilterChange, packListQuery, exportFileName } from '@/utils/bonded'
 import DeclareReceiptDialog from '../components/DeclareReceiptDialog.vue'
 import ExcelImportDialog from '@/components/ExcelImportDialog'
 import { useMaterialCache } from '@/composables/useMaterialCache'
 const { proxy } = getCurrentInstance()
 const router = useRouter()
 const rows = ref([]); const loading = ref(false); const total = ref(0)
+// 勾选导出：selection 非空只导所选单据，否则导当前筛选命中的全部（后端 ids 优先，忽略其它筛选）
+const tableRef = ref(null)
+const selection = ref([])
+const exportText = computed(() => selection.value.length ? `导出（所选 ${selection.value.length} 条）` : `导出（全部 ${total.value} 条）`)
 // 首次进页显示骨架，之后的查询/翻页沿用表格转圈（避免近即时操作闪烁）
 const firstLoading = ref(true)
 // 行内申报按钮联动：按单据状态决定是否显示 变更(2)/作废(3)；首报由保存时自动申报/批量补报承担
@@ -102,6 +108,8 @@ function handleQuery() { queryParams.pageNum = 1; getList() }
 function onFilterChange(filters) { applyFilterChange(queryParams, filters); handleQuery() }
 function resetQuery() {
   Object.assign(queryParams, { pageNum: 1, pageSize: 10, outboundNo: null, busiType: [], docStatus: [], customsStatus: [] })
+  tableRef.value?.clearSelection()
+  selection.value = []
   handleQuery()
 }
 
@@ -123,6 +131,15 @@ function itemCdSummary(row) {
 function handleAdd() { router.push('/bonded/outbound-form/index') }
 const importRef = ref(null)
 function handleImport() { importRef.value.open() }
+// 导出（双 sheet：出库单表头 / 出库单明细）：勾选直接下载所选，未勾选先确认再导当前筛选命中的全部
+function handleExport() {
+  const ids = selection.value.map(s => s.id)
+  const params = ids.length ? { ids: ids.join(',') } : packListQuery(queryParams)
+  const run = () => proxy.download('bonded/outbound/export', params, exportFileName('出库单', ids.length))
+  if (ids.length) return run()
+  if (!total.value) return proxy.$modal.msgError('当前筛选没有可导出的出库单，请调整筛选条件')
+  proxy.$modal.confirm(`未勾选记录，将导出当前筛选命中的 ${total.value} 条出库单及其全部明细，是否继续？`).then(run).catch(() => {})
+}
 function handleEdit(row) { router.push('/bonded/outbound-form/index/' + row.id) }
 // 复制：以历史单据为模板进入录入页（新单号/当前时间，货物来源清空待选）
 function handleCopy(row) { router.push({ path: '/bonded/outbound-form/index', query: { copyFrom: row.id } }) }

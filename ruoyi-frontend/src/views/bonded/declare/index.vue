@@ -1,6 +1,6 @@
 <template>
   <div class="p2">
-    <page-header title="申报看板" description="申报流水与回执采集状态：按单据查看申报记录与回执时间线" />
+    <page-header title="联网看板" description="申报流水与回执采集状态：按单据查看申报记录与回执时间线" />
     <!-- 自动申报开关 + 补偿操作 -->
     <el-card shadow="never" class="mb16">
       <div class="switch-bar">
@@ -9,20 +9,22 @@
           <el-switch v-model="autoPush" :disabled="!canEdit" @change="onSwitchChange" />
           <span class="switch-desc">{{ autoPush ? '开：单据审核通过 / 物料保存后自动申报（写入镜像库），由海关客户端采集' : '关：单据滞留待申报，可通过【立即补报待申报】人工申报' }}</span>
         </div>
-        <div class="switch-actions" v-if="canEdit">
-          <el-button icon="Refresh" :loading="pushing" :disabled="!autoPush" :title="autoPush ? '将开关关闭期间滞留的待申报单据（审核通过但未写入镜像库）批量补报' : '自动申报已关闭，开关打开后才可补报'" @click="onPushPending">立即补报待申报</el-button>
-          <el-tooltip :disabled="queryReady" content="主动查询不可用：公服查询接口未配置完整。公服平台注册后，在 参数设置 填写 br.query.api.appKey 与 br.query.api.privateKey（接口地址已预置），保存后约 1 分钟内自动启用" placement="top">
-            <span style="margin-left: 12px; display: inline-block">
-              <el-button icon="Search" :loading="querying" :disabled="!queryReady || querying" @click="onQueryReceipt">立即主动查询</el-button>
-            </span>
-          </el-tooltip>
+        <div class="switch-actions">
+          <template v-if="canEdit">
+            <el-button icon="Refresh" :loading="pushing" :disabled="!autoPush" :title="autoPush ? '将开关关闭期间滞留的待申报单据（审核通过但未写入镜像库）批量补报' : '自动申报已关闭，开关打开后才可补报'" @click="onPushPending">立即补报待申报</el-button>
+            <el-tooltip :disabled="queryReady" content="主动查询不可用：公服查询接口未配置完整。公服平台注册后，在 参数设置 填写 br.query.api.appKey 与 br.query.api.privateKey（接口地址已预置），保存后约 1 分钟内自动启用" placement="top">
+              <span style="margin-left: 12px; display: inline-block">
+                <el-button icon="Search" :loading="querying" :disabled="!queryReady || querying" @click="onQueryReceipt">立即主动查询</el-button>
+              </span>
+            </el-tooltip>
+          </template>
+          <el-button icon="InfoFilled" :style="canEdit ? 'margin-left: 12px' : ''" @click="legendOpen = true">状态图例</el-button>
         </div>
       </div>
     </el-card>
 
-    <!-- 状态图例 + 异常处置指引（分阶段命名口径；三组分栏小表格，组名表达主语） -->
-    <el-card shadow="never" class="mb16 legend-card">
-      <div class="legend-title">状态图例</div>
+    <!-- 状态图例弹窗（三组分栏小表格，组名表达主语；窄屏自动堆叠） -->
+    <el-dialog v-model="legendOpen" title="状态图例" width="900px" append-to-body>
       <div class="legend-tables">
         <div class="legend-table">
           <div class="legend-caption sync">系统链路</div>
@@ -58,7 +60,7 @@
           </table>
         </div>
       </div>
-    </el-card>
+    </el-dialog>
 
     <!-- 采集状态看板（按报文类型） -->
     <el-tabs v-model="activeTab" class="mb8">
@@ -70,7 +72,7 @@
     <el-row :gutter="10" class="mb8">
       <el-col :xs="12" :md="4" :lg="4" v-for="b in bizTypes" :key="b.value">
         <el-card shadow="hover" class="board-card">
-          <template #header><b>{{ b.value }}</b> {{ b.label }}<span class="flow-tag sync">→ 我方申报</span></template>
+          <template #header><b>{{ b.value }}</b> {{ b.label }}<span class="flow-tag sync">→ 系统申报</span></template>
           <div v-if="syncBoard[b.value]">
             <div v-for="s in customsOrder" :key="s" class="board-line">
               <el-tag :type="customsType(s)" size="small">{{ customsLabel(s) }}</el-tag>
@@ -102,10 +104,8 @@
 
     <div v-show="activeTab === 'logs'">
         <el-form :inline="true" label-width="90px">
-      <el-form-item label="报文类型">
-        <el-select v-model="logQuery.bizType" clearable multiple collapse-tags placeholder="全部" style="width: 180px">
-          <el-option v-for="b in bizTypes" :key="b.value" :label="b.value + '-' + b.label" :value="b.value" />
-        </el-select>
+      <el-form-item label="申报时间">
+        <el-date-picker v-model="logDateRange" type="daterange" value-format="YYYY-MM-DD" range-separator="-" start-placeholder="开始" end-placeholder="结束" style="width: 240px" />
       </el-form-item>
       <el-form-item label="单证编号">
         <el-input v-model="logQuery.bizNo" clearable placeholder="入库/发料/收料/出库单号" style="width: 190px" @keyup.enter="getLogs" />
@@ -123,15 +123,17 @@
           <el-option v-for="r in resultStatusOptions" :key="r.value" :label="r.label" :value="r.value" />
         </el-select>
       </el-form-item>
-      <el-form-item label="申报时间">
-        <el-date-picker v-model="logDateRange" type="daterange" value-format="YYYY-MM-DD" range-separator="-" start-placeholder="开始" end-placeholder="结束" style="width: 240px" />
-      </el-form-item>
       <el-form-item><el-button type="primary" icon="Search" @click="getLogs">查询</el-button></el-form-item>
     </el-form>
 
+    <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5"><el-button type="info" plain icon="Download" v-hasPermi="['bonded:declare:list']" @click="handleExport">{{ exportText }}</el-button></el-col>
+    </el-row>
+
     <br-table-skeleton v-if="firstLoading" :rows="6" :cols="8" />
-    <el-table v-else v-loading="loading" :data="logs" @filter-change="onFilterChange">
+    <el-table v-else v-loading="loading" :data="logs" row-key="id" @filter-change="onFilterChange" @selection-change="s => logSelection = s">
       <template #empty><br-empty description="暂无申报记录" /></template>
+      <el-table-column type="selection" width="46" align="center" :reserve-selection="true" />
       <el-table-column label="报文类型" prop="bizType" width="100" align="center" column-key="bizType" :filters="bizTypeFilters" />
       <el-table-column label="单证类型" width="130" align="center">
         <template #default="s">{{ bizLabel(s.row.bizType) }}</template>
@@ -181,7 +183,7 @@
 
 <script setup name="DeclareBoard">
 import { declareBoard, listDeclareLog, getPushSwitch, setPushSwitch, pushPending, queryReceipt, queryStatus, syncBoard as fetchSyncBoard } from '@/api/bonded/biz'
-import { declareBizTypes as bizTypes, declareResultMap, declResultLabel, declResultType, declResultIcon, receiptStatusHelp, fmtTimeShort, fmtTimeFull, enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
+import { declareBizTypes as bizTypes, declareResultMap, declResultLabel, declResultType, declResultIcon, receiptStatusHelp, fmtTimeShort, fmtTimeFull, enumToFilters, applyFilterChange, packListQuery, exportFileName } from '@/utils/bonded'
 import StatusHelp from '../components/StatusHelp.vue'
 import BrStatusTag from '../components/BrStatusTag.vue'
 import DeclareReceiptDialog from '../components/DeclareReceiptDialog.vue'
@@ -190,11 +192,16 @@ import { ElMessage } from 'element-plus'
 
 const board = ref({})
 const activeTab = ref('logs')
+// 状态图例弹窗开关
+const legendOpen = ref(false)
 const logs = ref([]); const loading = ref(false); const logTotal = ref(0)
 // 首次进页显示骨架，之后的查询/翻页沿用表格转圈（避免近即时操作闪烁）
 const firstLoading = ref(true)
 const logQuery = reactive({ pageNum: 1, pageSize: 10, bizType: [], resultStatus: [], bizNo: null, uuid: null, executeType: [] })
 const logDateRange = ref([])
+// 勾选导出：logSelection 非空只导所选日志，否则导当前筛选命中的全部
+const logSelection = ref([])
+const exportText = computed(() => logSelection.value.length ? `导出（所选 ${logSelection.value.length} 条）` : `导出（全部 ${logTotal.value} 条）`)
 
 // 表头列筛选项（与顶部下拉共用同一参数）
 const bizTypeFilters = enumToFilters(bizTypes)
@@ -283,6 +290,17 @@ function getLogs() {
 // 表头列筛选（远端）：勾选值写入 logQuery 对应 xxxList，按全量数据过滤
 function onFilterChange(filters) { applyFilterChange(logQuery, filters); logQuery.pageNum = 1; getLogs() }
 
+// 导出申报日志（单 sheet）：勾选直接下载所选，未勾选先确认再导当前筛选命中的全部
+function handleExport() {
+  const ids = logSelection.value.map(s => s.id)
+  const [beginTime, endTime] = logDateRange.value || []
+  const params = ids.length ? { ids: ids.join(',') } : { ...packListQuery(logQuery), beginTime: beginTime || null, endTime: endTime || null }
+  const run = () => proxy.download('/bonded/declare/log/export', params, exportFileName('申报日志', ids.length))
+  if (ids.length) return run()
+  if (!logTotal.value) return proxy.$modal.msgError('当前筛选没有可导出的申报日志，请调整筛选条件')
+  proxy.$modal.confirm(`未勾选记录，将导出当前筛选命中的 ${logTotal.value} 条申报日志，是否继续？`).then(run).catch(() => {})
+}
+
 // 看板联动：点击回执结果状态 → 切到日志清单并按该状态过滤
 function filterLogsByStatus(k) {
   activeTab.value = 'logs'
@@ -338,9 +356,7 @@ setInterval(() => { getBoard(); getSyncBoard(); getQueryStatus() }, 60000)
 .flow-tag.sync { color: var(--el-color-primary); }
 .flow-tag.rcv { color: var(--el-color-success); margin-left: 8px; }
 
-.legend-card :deep(.el-card__body) { padding: 10px 16px; }
-.legend-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
-/* 三组分栏小表格：固定两列（状态 | 说明），行底线分隔；窄屏自动换行堆叠 */
+/* 图例弹窗：三组分栏小表格，固定两列（状态 | 说明），行底线分隔；窄屏自动换行堆叠 */
 .legend-tables { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .legend-table { flex: 1 1 300px; min-width: 0; }
 .legend-caption { font-size: 13px; font-weight: 600; padding-left: 8px; border-left: 3px solid; margin-bottom: 4px; }

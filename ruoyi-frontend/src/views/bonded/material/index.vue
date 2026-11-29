@@ -31,17 +31,18 @@
         <el-button type="primary" plain icon="Plus" v-hasPermi="['bonded:material:add']" @click="handleAdd">新增</el-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button type="info" plain icon="Download" v-hasPermi="['bonded:material:export']" @click="handleExport">导出</el-button>
+        <el-button plain icon="Upload" v-hasPermi="['bonded:material:import']" @click="handleImport">导入</el-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button plain icon="Upload" v-hasPermi="['bonded:material:import']" @click="handleImport">导入</el-button>
+        <el-button type="info" plain icon="Download" v-hasPermi="['bonded:material:export']" @click="handleExport">{{ exportText }}</el-button>
       </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
     <br-table-skeleton v-if="firstLoading" :rows="6" :cols="8" />
-    <el-table v-else v-loading="loading" :data="materialList" @filter-change="onFilterChange">
+    <el-table v-else ref="tableRef" v-loading="loading" :data="materialList" row-key="id" @filter-change="onFilterChange" @selection-change="s => selection = s">
       <template #empty><br-empty description="暂无物料" action-text="新增物料" @action="handleAdd" /></template>
+      <el-table-column type="selection" width="46" align="center" :reserve-selection="true" />
       <el-table-column label="物料编号" prop="materialCd" width="140" show-overflow-tooltip align="center">
         <template #default="scope"><el-link type="primary" :underline="false" @click="handleDetail(scope.row)">{{ scope.row.materialCd }}</el-link></template>
       </el-table-column>
@@ -110,7 +111,7 @@ import StatusHelp from '../components/StatusHelp.vue'
 import BrStatusTag from '../components/BrStatusTag.vue'
 import { materialMarkTypes as markTypeOptions, cstLabel, customsStatusMap, customsStatusHelp, fmtTimeShort, fmtTimeFull,
   declareStatusHelp,
-  enumToFilters, applyFilterChange, packListQuery } from '@/utils/bonded'
+  enumToFilters, applyFilterChange, packListQuery, exportFileName } from '@/utils/bonded'
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()
@@ -119,6 +120,10 @@ const materialList = ref([])
 const loading = ref(true)
 const showSearch = ref(true)
 const total = ref(0)
+// 勾选导出：selection 非空只导所选物料，否则导当前筛选命中的全部（后端 ids 优先，忽略其它筛选）
+const tableRef = ref(null)
+const selection = ref([])
+const exportText = computed(() => selection.value.length ? `导出（所选 ${selection.value.length} 条）` : `导出（全部 ${total.value} 条）`)
 // 首次进页显示骨架，之后的查询/翻页沿用表格转圈（避免近即时操作闪烁）
 const firstLoading = ref(true)
 
@@ -168,6 +173,8 @@ function onFilterChange(filters) { applyFilterChange(queryParams.value, filters)
 
 function resetQuery() {
   Object.assign(queryParams.value, { pageNum: 1, pageSize: 10, materialCd: null, materialName: null, markType: [], customsStatus: [], executeType: [] })
+  tableRef.value?.clearSelection()
+  selection.value = []
   handleQuery()
 }
 
@@ -219,7 +226,12 @@ function handleDelete(row) {
 }
 
 function handleExport() {
-  proxy.download('bonded/material/export', { ...packListQuery(queryParams.value) }, `material_${new Date().getTime()}.xlsx`)
+  const ids = selection.value.map(s => s.id)
+  const params = ids.length ? { ids: ids.join(',') } : packListQuery(queryParams.value)
+  const run = () => proxy.download('bonded/material/export', params, exportFileName('物料清单', ids.length))
+  if (ids.length) return run()
+  if (!total.value) return proxy.$modal.msgError('当前筛选没有可导出的物料，请调整筛选条件')
+  proxy.$modal.confirm(`未勾选记录，将导出当前筛选命中的 ${total.value} 条物料，是否继续？`).then(run).catch(() => {})
 }
 
 // keep-alive 缓存页：从录入页返回时重新加载数据（首次激活与 setup 的 getList 重叠，跳过）

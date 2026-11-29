@@ -361,6 +361,7 @@ CREATE TABLE br_declare_log (
   biz_type     VARCHAR(10) NOT NULL COMMENT 'EPD101/PTO2/RRD2/MSO2/SDO2',
   biz_table    VARCHAR(32) NOT NULL COMMENT '业务表名',
   biz_id       BIGINT UNSIGNED NOT NULL COMMENT '业务行id(表头)',
+  biz_no       VARCHAR(60) NULL COMMENT '单据编号(物料编号/入库单号/发料单号/收料单号/出库单号)，日志清单与导出展示用',
   mirror_table VARCHAR(32) NOT NULL, mirror_row_id BIGINT UNSIGNED NOT NULL,
   execute_type CHAR(1) NOT NULL,
   uuid         VARCHAR(64) NULL,

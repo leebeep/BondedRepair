@@ -30,6 +30,9 @@ public interface BrInboundMapper
 
     public List<BrInboundItem> selectItemsByInboundId(@Param("inboundId") Long inboundId);
 
+    /** 导出用：按单据 id 集合批查明细（含物料档案快照） */
+    public List<BrInboundItem> selectItemsForExport(@Param("ids") List<Long> ids);
+
     public int insertItem(BrInboundItem item);
 
     public int deleteItemsByInboundId(@Param("inboundId") Long inboundId);

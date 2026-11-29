@@ -42,6 +42,11 @@ public class BrDeclareLog
     private List<String> bizTypeList;
     private List<String> executeTypeList;
     private List<String> resultStatusList;
+    /** 查询辅助：导出勾选的日志 id 集合（非空时忽略其它筛选，只导所选） */
+    private List<Long> ids;
+
+    public List<Long> getIds() { return ids; }
+    public void setIds(List<Long> ids) { this.ids = ids; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

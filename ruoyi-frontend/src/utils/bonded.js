@@ -268,3 +268,10 @@ export function packListQuery(params) {
   }
   return q
 }
+/** 导出文件名：`入库单_20261129_1530.xlsx`，勾选时加后缀 `_所选N条` */
+export function exportFileName(title, selectedCount) {
+  const d = new Date()
+  const p = n => String(n).padStart(2, '0')
+  const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`
+  return `${title}_${stamp}${selectedCount ? '_所选' + selectedCount + '条' : ''}.xlsx`
+}

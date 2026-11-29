@@ -30,6 +30,9 @@ public interface BrReceiveMapper
 
     public List<BrReceiveItem> selectItemsByReceiveId(@Param("receiveId") Long receiveId);
 
+    /** 导出用：按单据 id 集合批查明细 */
+    public List<BrReceiveItem> selectItemsForExport(@Param("ids") List<Long> ids);
+
     public int insertItem(BrReceiveItem item);
 
     public int deleteItemsByReceiveId(@Param("receiveId") Long receiveId);

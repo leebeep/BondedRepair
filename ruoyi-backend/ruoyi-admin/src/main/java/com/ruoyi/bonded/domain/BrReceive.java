@@ -37,6 +37,8 @@ public class BrReceive extends BaseEntity
     private String executeType;
     private String lastUuid;
     private String delFlag;
+    /** 查询辅助：导出勾选的单据 id 集合（非空时忽略其它筛选，只导所选） */
+    private List<Long> ids;
     private List<BrReceiveItem> items;
 
     public Boolean getStale() { return stale; }

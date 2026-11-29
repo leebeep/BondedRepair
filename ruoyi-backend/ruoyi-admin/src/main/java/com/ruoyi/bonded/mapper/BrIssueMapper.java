@@ -30,6 +30,9 @@ public interface BrIssueMapper
 
     public List<BrIssueItem> selectItemsByIssueId(@Param("issueId") Long issueId);
 
+    /** 导出用：按单据 id 集合批查明细 */
+    public List<BrIssueItem> selectItemsForExport(@Param("ids") List<Long> ids);
+
     public int insertItem(BrIssueItem item);
 
     public int deleteItemsByIssueId(@Param("issueId") Long issueId);

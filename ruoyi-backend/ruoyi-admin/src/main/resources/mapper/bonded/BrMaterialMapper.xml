@@ -60,6 +60,7 @@
         <if test="declareStatusList != null and declareStatusList.size() > 0">AND declare_status in <foreach collection="declareStatusList" item="dst" open="(" separator="," close=")">#{dst}</foreach></if>
         <if test="customsStatusList != null and customsStatusList.size() > 0">AND customs_status in <foreach collection="customsStatusList" item="cst" open="(" separator="," close=")">#{cst}</foreach></if>
         <if test="executeTypeList != null and executeTypeList.size() > 0">AND execute_type in <foreach collection="executeTypeList" item="et" open="(" separator="," close=")">#{et}</foreach></if>
+        <if test="ids != null and ids.size() > 0">AND id in <foreach collection="ids" item="di" open="(" separator="," close=")">#{di}</foreach></if>
         order by id desc
     </select>
 

@@ -35,6 +35,7 @@
         <if test="customsStatus != null and customsStatus != ''">AND i.customs_status = #{customsStatus}</if>
         <if test="docStatusList != null and docStatusList.size() > 0">AND i.doc_status in <foreach collection="docStatusList" item="ds" open="(" separator="," close=")">#{ds}</foreach></if>
         <if test="customsStatusList != null and customsStatusList.size() > 0">AND i.customs_status in <foreach collection="customsStatusList" item="cs" open="(" separator="," close=")">#{cs}</foreach></if>
+        <if test="ids != null and ids.size() > 0">AND i.id in <foreach collection="ids" item="di" open="(" separator="," close=")">#{di}</foreach></if>
         order by i.id desc
     </select>
 
@@ -78,6 +79,15 @@
         select t.*, m.material_name, m.material_cd, m.version, m.calc_unit, m.is_bonded, m.g_model, m.mark_type from br_issue_item t
         left join br_material m on m.id = t.material_id
         where t.issue_id = #{issueId}
+    </select>
+
+    <!-- 导出用：按单据 id 集合批查明细（物料档案快照已在 selectVo 内） -->
+    <select id="selectItemsForExport" resultType="BrIssueItem">
+        select t.*, m.material_name, m.material_cd, m.version, m.calc_unit, m.is_bonded, m.g_model, m.mark_type
+        from br_issue_item t
+        left join br_material m on m.id = t.material_id
+        where t.issue_id in <foreach collection="ids" item="di" open="(" separator="," close=")">#{di}</foreach>
+        order by t.issue_id, t.id
     </select>
 
     <insert id="insertItem" parameterType="BrIssueItem" useGeneratedKeys="true" keyProperty="id">

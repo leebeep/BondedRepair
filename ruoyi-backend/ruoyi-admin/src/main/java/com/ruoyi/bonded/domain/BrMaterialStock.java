@@ -46,4 +46,7 @@ public class BrMaterialStock
     /** 查询辅助：物料属性/保税标志多选（列表头筛选） */
     private List<String> markTypeList;
     private List<String> isBondedList;
+
+    /** 查询辅助：导出勾选的物料 id 集合（非空时忽略其它筛选，只导所选结存行） */
+    private List<Long> materialIds;
 }

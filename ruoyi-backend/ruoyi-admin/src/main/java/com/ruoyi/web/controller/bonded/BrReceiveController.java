@@ -38,6 +38,9 @@ public class BrReceiveController extends BaseController
     @Autowired
     private BrImportService importService;
 
+    @Autowired
+    private com.ruoyi.bonded.service.BrExportService exportService;
+
     /** 按维修工单号查工单（收料表单带出服务费总额/币制；不存在返回 null） */
     @PreAuthorize("@ss.hasPermi('bonded:rcv:query')")
     @GetMapping("/workOrder/{workNo}")
@@ -123,5 +126,14 @@ public class BrReceiveController extends BaseController
     public void importTemplate(jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException
     {
         BrImportService.writeTemplate(response, "receive_import_template.xlsx", "收料单批量导入模板_V1.0.xlsx");
+    }
+
+    /** 导出（只读）：勾选优先只导所选单据，未勾选按当前筛选导全部；双 sheet 表头 + 明细 */
+    @PreAuthorize("@ss.hasPermi('bonded:rcv:export')")
+    @Log(title = "收料单导出", businessType = BusinessType.EXPORT)
+    @PostMapping("/export")
+    public void export(jakarta.servlet.http.HttpServletResponse response, BrReceive receive)
+    {
+        exportService.receive(response, receive);
     }
 }
