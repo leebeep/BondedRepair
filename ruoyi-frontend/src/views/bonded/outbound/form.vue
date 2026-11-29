@@ -243,7 +243,14 @@ const rules = {
 }
 
 const id = route.params.id
-const title = ref(id ? '修改出库单' : '新增出库单')
+const copyFrom = route.query.copyFrom
+const title = ref(id ? '修改出库单' : copyFrom ? '复制出库单' : '新增出库单')
+
+// 复制模式：当前时间（yyyy-MM-dd HH:mm:ss）
+function nowStr() {
+  const d = new Date(); const p = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
 
 function itemField(row, key) {
   const v = row?.[key] ?? findMaterial(row)?.[key]
@@ -344,6 +351,14 @@ function balanceTip(row) {
 
 if (id) {
   getOutbound(id).then(r => { form.value = r.data })
+} else if (copyFrom) {
+  // 复制：以历史出库单为模板带入信息；新单号、当前时间，货物来源清空待选（来源余额按新来源校验）
+  nextOutboundNo().then(r => { form.value.outboundNo = r.data }).catch(() => {})
+  getOutbound(copyFrom).then(r => {
+    form.value = { ...r.data, id: null, outboundNo: form.value.outboundNo, inOutTime: nowStr(),
+      docStatus: '01', customsStatus: '00', lastUuid: null, uuid: null, executeType: '1',
+      items: (r.data.items || []).map(it => ({ ...it, id: null, goodsSourceNo: null })) }
+  })
 } else {
   // 新增时自动生成出库单号（可修改），失败则留空由用户填写
   nextOutboundNo().then(r => { form.value.outboundNo = r.data }).catch(() => {})

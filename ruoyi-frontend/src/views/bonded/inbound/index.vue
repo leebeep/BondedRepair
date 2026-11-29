@@ -60,6 +60,9 @@
       <el-table-column label="关联申报单证类型" width="170" align="center" show-overflow-tooltip column-key="relaCustomsFormType" :filters="relaFormTypeFilters">
         <template #default="s">{{ { '01': '01-径予放行申明', '02': '02-公服入库单', '03': '03-报关单', '05': '05-异常调整', '99': '99-其他' }[s.row.relaCustomsFormType] || s.row.relaCustomsFormType }}</template>
       </el-table-column>
+      <el-table-column label="执行策略" width="90" align="center">
+        <template #default="s"><el-tag size="small" :type="{ '1': 'primary', '2': 'warning', '3': 'danger' }[s.row.executeType] || 'info'">{{ { '1': '备案', '2': '变更', '3': '作废' }[s.row.executeType] || '-' }}</el-tag></template>
+      </el-table-column>
       <el-table-column width="120" align="center" column-key="docStatus" :filters="docStatusFilters">
         <template #header><StatusHelp title="单据状态" :help="docStatusHelp" /></template>
         <template #default="s">
@@ -72,12 +75,13 @@
         <template #header><StatusHelp title="海关状态" :help="customsStatusHelp" color="#0891b2" /></template>
         <template #default="s"><el-tag :type="cstType(s.row.customsStatus)" :icon="cstIcon(s.row.customsStatus)" :title="cstDesc(s.row.customsStatus)" :class="s.row.stale ? 'cst-stale' : ''" style="cursor:pointer" @click="openReceipt(s.row)">{{ cstLabel(s.row.customsStatus) }}{{ s.row.stale ? ' · 超时' : '' }}</el-tag></template>
       </el-table-column>
-      <el-table-column label="操作" width="250" align="center" fixed="right">
+      <el-table-column label="操作" width="300" align="center" fixed="right">
         <template #default="s">
           <el-button v-if="canExec(s.row, '2')" link type="warning" icon="EditPen" v-hasPermi="['bonded:in:declare']" @click="handleDeclare('2', s.row)">变更</el-button>
           <el-button v-if="canExec(s.row, '3')" link type="danger" icon="Delete" v-hasPermi="['bonded:in:declare']" @click="handleDeclare('3', s.row)">作废</el-button>
           <el-button link type="primary" icon="Edit" v-hasPermi="['bonded:in:edit']" :disabled="!(s.row.docStatus === '01' || s.row.docStatus === '06' || (s.row.docStatus === '03' && (s.row.customsStatus === '00' || s.row.customsStatus === '10')))" @click="handleEdit(s.row)">修改</el-button>
           <el-button link type="danger" icon="Delete" v-hasPermi="['bonded:in:remove']" :disabled="!(s.row.docStatus === '01' || (s.row.docStatus === '03' && s.row.customsStatus === '00'))" @click="handleDelete(s.row)">删除</el-button>
+          <el-button link type="primary" icon="CopyDocument" @click="handleCopy(s.row)">复制</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -140,6 +144,8 @@ function itemCdSummary(row) {
 
 function handleAdd() { router.push('/bonded/inbound-form/index') }
 function handleEdit(row) { router.push('/bonded/inbound-form/index/' + row.id) }
+// 复制：以历史单据为模板进入录入页（新单号/当前时间，来源待选）
+function handleCopy(row) { router.push({ path: '/bonded/inbound-form/index', query: { copyFrom: row.id } }) }
 function handleDetail(row) { router.push('/bonded/inbound-detail/index/' + row.id) }
 function handleDeclare(executeType, row) {
   const nameMap = { '2': '变更申请', '3': '作废申报' }

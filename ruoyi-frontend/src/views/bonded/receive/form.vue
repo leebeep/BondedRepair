@@ -169,7 +169,14 @@ const rules = {
 const editableReturnTypes = computed(() => returnTypes.filter(t => t.value !== '8'))
 
 const id = route.params.id
-const title = ref(id ? '修改收料单' : '新增收料单')
+const copyFrom = route.query.copyFrom
+const title = ref(id ? '修改收料单' : copyFrom ? '复制收料单' : '新增收料单')
+
+// 复制模式：当前时间（yyyy-MM-dd HH:mm:ss）
+function nowStr() {
+  const d = new Date(); const p = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
 
 // 维修服务费开关：勾选才显示总额/币制；工单已有服务费时自动勾选带出
 const feeEnabled = ref(false)
@@ -223,6 +230,15 @@ if (id) {
     form.value = r.data
     // 草稿编辑：按已有服务费回显开关（服务费存于工单，查询已带出）
     if (r.data && r.data.serviceFee != null && Number(r.data.serviceFee) > 0) { feeEnabled.value = true }
+  })
+} else if (copyFrom) {
+  // 复制：以历史收料单为模板带入信息；新单号、当前时间，明细不带 id（按新增提交，不影响原单）
+  nextReceiveNo().then(r => { form.value.receiveNo = r.data }).catch(() => {})
+  getReceive(copyFrom).then(r => {
+    form.value = { ...r.data, id: null, receiveNo: form.value.receiveNo, receiveTime: nowStr(),
+      docStatus: '01', customsStatus: '00', lastUuid: null, uuid: null, executeType: '1',
+      items: (r.data.items || []).map(it => ({ ...it, id: null })) }
+    if (form.value.serviceFee != null && Number(form.value.serviceFee) > 0) { feeEnabled.value = true }
   })
 } else {
   // 新增时自动生成收料单号（可修改），失败则留空由用户填写

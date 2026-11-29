@@ -263,10 +263,25 @@ function currencyLabel(v) {
 }
 
 const id = route.params.id
-const title = ref(id ? '修改入库单' : '新增入库单')
+const copyFrom = route.query.copyFrom
+const title = ref(id ? '修改入库单' : copyFrom ? '复制入库单' : '新增入库单')
+
+// 复制模式：当前时间（yyyy-MM-dd HH:mm:ss）
+function nowStr() {
+  const d = new Date(); const p = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
 
 if (id) {
   getInbound(id).then(r => { form.value = r.data })
+} else if (copyFrom) {
+  // 复制：以历史入库单为模板带入信息；新单号、当前时间，明细不带 id（按新增提交，不影响原单）
+  nextInboundNo().then(r => { form.value.inboundNo = r.data }).catch(() => {})
+  getInbound(copyFrom).then(r => {
+    form.value = { ...r.data, id: null, inboundNo: form.value.inboundNo, inOutTime: nowStr(),
+      docStatus: '01', customsStatus: '00', lastUuid: null, uuid: null, executeType: '1',
+      items: (r.data.items || []).map(it => ({ ...it, id: null })) }
+  })
 } else {
   // 新增时自动生成入库单号（可修改），失败则留空由用户填写
   nextInboundNo().then(r => { form.value.inboundNo = r.data }).catch(() => {})

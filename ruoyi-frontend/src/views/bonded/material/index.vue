@@ -57,6 +57,12 @@
           <el-tag :type="scope.row.isBonded === '1' ? 'primary' : 'info'">{{ scope.row.isBonded === '1' ? '保税' : '非保税' }}</el-tag>
         </template>
       </el-table-column>
+      <el-table-column label="执行策略" width="90" align="center" column-key="executeType" :filters="execTypeFilters">
+        <template #default="scope">
+          <el-tag v-if="scope.row.declareStatus !== '0'" size="small" :type="{ '1': 'primary', '2': 'warning', '3': 'danger' }[scope.row.executeType] || 'info'">{{ { '1': '备案', '2': '变更', '3': '作废' }[scope.row.executeType] || '-' }}</el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column width="110" align="center" column-key="declareStatus" :filters="declareStatusFilters">
         <template #header><StatusHelp title="备案状态" :help="declareStatusHelp" /></template>
         <template #default="scope">
@@ -78,13 +84,14 @@
           <el-tooltip :content="fmtTimeFull(scope.row.createTime)" placement="top"><span>{{ fmtTimeShort(scope.row.createTime) }}</span></el-tooltip>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="240" align="center" class-name="small-padding fixed-width">
+      <el-table-column label="操作" width="290" align="center" class-name="small-padding fixed-width">
         <template #default="scope">
           <el-button v-if="canExec(scope.row, '1')" link type="success" icon="Stamp" v-hasPermi="['bonded:material:declare']" @click="handleDeclare('1', scope.row)">备案</el-button>
           <el-button v-if="canExec(scope.row, '2')" link type="warning" icon="EditPen" v-hasPermi="['bonded:material:declare']" @click="handleDeclare('2', scope.row)">变更</el-button>
           <el-button v-if="canExec(scope.row, '3')" link type="danger" icon="Delete" v-hasPermi="['bonded:material:declare']" @click="handleDeclare('3', scope.row)">作废</el-button>
-          <el-button link type="primary" icon="Edit" v-hasPermi="['bonded:material:edit']" :disabled="scope.row.declareStatus === '2'" @click="handleUpdate(scope.row)">修改</el-button>
-          <el-button link type="danger" icon="Delete" v-hasPermi="['bonded:material:remove']" :disabled="scope.row.declareStatus === '2'" @click="handleDelete(scope.row)">删除</el-button>
+          <el-button link type="primary" icon="Edit" v-hasPermi="['bonded:material:edit']" :disabled="['1', '2'].includes(scope.row.declareStatus)" :title="scope.row.declareStatus === '1' ? '申报在途，等待海关回执后再操作' : scope.row.declareStatus === '2' ? '已备案通过，请走变更/作废' : ''" @click="handleUpdate(scope.row)">修改</el-button>
+          <el-button link type="danger" icon="Delete" v-hasPermi="['bonded:material:remove']" :disabled="['1', '2'].includes(scope.row.declareStatus)" :title="scope.row.declareStatus === '1' ? '申报在途，等待海关回执后再操作' : scope.row.declareStatus === '2' ? '已备案通过，请走作废申报' : ''" @click="handleDelete(scope.row)">删除</el-button>
+          <el-button link type="primary" icon="CopyDocument" @click="handleCopy(scope.row)">复制</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -112,6 +119,7 @@ const markTypeFilters = enumToFilters(markTypeOptions)
 const gTypeFilters = enumToFilters([{ value: 'I', label: '料件' }, { value: 'E', label: '成品' }, { value: 'S', label: '半成品' }])
 const isBondedFilters = enumToFilters([{ value: '1', label: '保税' }, { value: '0', label: '非保税' }])
 const declareStatusFilters = enumToFilters([{ value: '0', label: '未申报' }, { value: '1', label: '已申报' }, { value: '2', label: '通过' }, { value: '3', label: '退单' }])
+const execTypeFilters = enumToFilters([{ value: '1', label: '备案' }, { value: '2', label: '变更' }, { value: '3', label: '作废' }])
 const customsFilters = enumToFilters(customsStatusMap)
 
 // 行内申报按钮联动：与后端 checkDeclareAllowed 同规则
@@ -124,7 +132,7 @@ const canExec = (row, t) => {
 }
 
 const data = reactive({
-  queryParams: { pageNum: 1, pageSize: 10, materialCd: null, materialName: null, markType: [], customsStatus: [] }
+  queryParams: { pageNum: 1, pageSize: 10, materialCd: null, materialName: null, markType: [], customsStatus: [], executeType: [] }
 })
 
 const { queryParams } = toRefs(data)
@@ -151,7 +159,7 @@ function handleQuery() {
 function onFilterChange(filters) { applyFilterChange(queryParams.value, filters); handleQuery() }
 
 function resetQuery() {
-  Object.assign(queryParams.value, { pageNum: 1, pageSize: 10, materialCd: null, materialName: null, markType: [], customsStatus: [] })
+  Object.assign(queryParams.value, { pageNum: 1, pageSize: 10, materialCd: null, materialName: null, markType: [], customsStatus: [], executeType: [] })
   handleQuery()
 }
 
@@ -175,12 +183,18 @@ function handleUpdate(row) {
   router.push('/bonded/material-form/index/' + row.id)
 }
 
+// 复制：以历史物料为模板进入录入页（编号清空重新生成/录入，版本重置）
+function handleCopy(row) {
+  router.push({ path: '/bonded/material-form/index', query: { copyFrom: row.id } })
+}
+
 // 详情：跳转详情页
 function handleDetail(row) {
   router.push('/bonded/material-detail/index/' + row.id)
 }
 
 function handleDelete(row) {
+  if (row.declareStatus === '1') return proxy.$modal.msgWarning('申报在途，等待海关回执后再操作')
   if (row.declareStatus === '2') return proxy.$modal.msgError('备案通过的物料不可删除，如需调整请走变更或作废申报')
   proxy.$modal.confirm(`确认删除物料【${row.materialCd}】？删除后不可恢复，需重新备案。`).then(() => delMaterial(row.id)).then(() => { getList(); proxy.$modal.msgSuccess('删除成功') }).catch(() => {})
 }

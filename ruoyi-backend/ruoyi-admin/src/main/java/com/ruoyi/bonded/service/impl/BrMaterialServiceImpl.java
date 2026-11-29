@@ -150,6 +150,11 @@ public class BrMaterialServiceImpl implements IBrMaterialService
         {
             throw new ServiceException("物料不存在");
         }
+        // 申报在途（已提交备案/变更/作废，等待海关回执）锁定编辑，防止与在途申报冲突
+        if ("1".equals(db.getDeclareStatus()))
+        {
+            throw new ServiceException("物料【" + db.getMaterialName() + "】申报在途，等待海关回执后再修改");
+        }
         if ("2".equals(db.getDeclareStatus()))
         {
             throw new ServiceException("已备案通过的物料禁止修改，请使用【变更申报】");
@@ -174,6 +179,10 @@ public class BrMaterialServiceImpl implements IBrMaterialService
             if (db != null && "2".equals(db.getDeclareStatus()))
             {
                 throw new ServiceException("物料【" + db.getMaterialName() + "】已备案通过，禁止删除，请使用【作废申报】");
+            }
+            if (db != null && "1".equals(db.getDeclareStatus()))
+            {
+                throw new ServiceException("物料【" + db.getMaterialName() + "】申报在途，等待海关回执后再删除");
             }
         }
         return materialMapper.deleteBrMaterialByIds(ids);

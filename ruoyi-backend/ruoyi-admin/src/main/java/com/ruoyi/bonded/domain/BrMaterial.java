@@ -78,12 +78,13 @@ public class BrMaterial extends BaseEntity
     /** 查询辅助：待采集超时派生标记（海关状态=10 超阈值未采集，列表标红用，不入库） */
     private Boolean stale;
 
-    /** 查询辅助：列表头多选筛选（物料属性/料件成品标志/保税/备案状态/海关状态） */
+    /** 查询辅助：列表头多选筛选（物料属性/料件成品标志/保税/备案状态/海关状态/执行策略） */
     private List<String> markTypeList;
     private List<String> gTypeList;
     private List<String> isBondedList;
     private List<String> declareStatusList;
     private List<String> customsStatusList;
+    private List<String> executeTypeList;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -137,6 +138,8 @@ public class BrMaterial extends BaseEntity
     public void setDeclareStatusList(List<String> declareStatusList) { this.declareStatusList = declareStatusList; }
     public List<String> getCustomsStatusList() { return customsStatusList; }
     public void setCustomsStatusList(List<String> customsStatusList) { this.customsStatusList = customsStatusList; }
+    public List<String> getExecuteTypeList() { return executeTypeList; }
+    public void setExecuteTypeList(List<String> executeTypeList) { this.executeTypeList = executeTypeList; }
 
     public Boolean getStale() { return stale; }
     public void setStale(Boolean stale) { this.stale = stale; }

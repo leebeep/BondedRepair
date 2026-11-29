@@ -158,7 +158,8 @@ const rules = computed(() => ({
 }))
 
 const id = route.params.id
-const title = ref(id ? '修改物料清单' : '新增物料清单')
+const copyFrom = route.query.copyFrom
+const title = ref(id ? '修改物料清单' : copyFrom ? '复制物料清单' : '新增物料清单')
 
 // 物料编号模式：自动生成（参数 br.material.auto.no，默认开）则禁用手输；编辑时编号固定
 const autoNo = ref(false)
@@ -169,6 +170,11 @@ getMaterialCdMode().then(r => { autoNo.value = r.data === true })
 if (id) {
   getMaterial(id).then(res => {
     form.value = res.data
+  })
+} else if (copyFrom) {
+  // 复制：以历史物料为模板带入申报信息；编号清空（自动生成/重新录入）、版本重置 1（公服按编号+版本+单位查重）
+  getMaterial(copyFrom).then(res => {
+    form.value = { ...res.data, id: null, materialCd: null, version: '1', declareStatus: '0', customsStatus: '00', uuid: null, executeType: '1' }
   })
 }
 
