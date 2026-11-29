@@ -26,5 +26,5 @@ WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'bonded:wo:remove');
 
 -- 工单号生成前缀参数（前缀+yyyyMMdd+3位流水）
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
-SELECT '工单号生成前缀', 'br.workorder.no.prefix', 'WO', 'Y', 'admin', sysdate(), '新增维修工单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 WO'
+SELECT '工单号前缀', 'br.workorder.no.prefix', 'WO', 'Y', 'admin', sysdate(), '新增维修工单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 WO'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'br.workorder.no.prefix');

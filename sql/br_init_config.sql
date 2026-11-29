@@ -14,24 +14,24 @@ SELECT '物料编号自动生成', 'br.material.auto.no', 'true', 'Y', 'admin', 
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'br.material.auto.no');
 
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
-SELECT '收料单号生成前缀', 'br.receive.no.prefix', 'RC', 'Y', 'admin', sysdate(), '新增收料单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 RC'
+SELECT '收料单号前缀', 'br.receive.no.prefix', 'RC', 'Y', 'admin', sysdate(), '新增收料单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 RC'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'br.receive.no.prefix');
 
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
-SELECT '出库单号生成前缀', 'br.outbound.no.prefix', 'OUT', 'Y', 'admin', sysdate(), '新增出库单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 OUT'
+SELECT '出库单号前缀', 'br.outbound.no.prefix', 'OUT', 'Y', 'admin', sysdate(), '新增出库单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 OUT'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'br.outbound.no.prefix');
 
 -- 工单前缀与单号前缀连排（对应本地库 config_id=104；m4 脚本中的同键插入因 NOT EXISTS 自动跳过）
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
-SELECT '工单号生成前缀', 'br.workorder.no.prefix', 'WO', 'Y', 'admin', sysdate(), '新增维修工单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 WO'
+SELECT '工单号前缀', 'br.workorder.no.prefix', 'WO', 'Y', 'admin', sysdate(), '新增维修工单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 WO'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'br.workorder.no.prefix');
 
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
-SELECT '入库单号生成前缀', 'br.inbound.no.prefix', 'IN', 'Y', 'admin', sysdate(), '新增入库单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 IN'
+SELECT '入库单号前缀', 'br.inbound.no.prefix', 'IN', 'Y', 'admin', sysdate(), '新增入库单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 IN'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'br.inbound.no.prefix');
 
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
-SELECT '发料单号生成前缀', 'br.issue.no.prefix', 'IS', 'Y', 'admin', sysdate(), '新增发料单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 IS'
+SELECT '发料单号前缀', 'br.issue.no.prefix', 'IS', 'Y', 'admin', sysdate(), '新增发料单默认单号前缀（前缀+yyyyMMdd+3位当日流水），可在 参数设置 中修改；留空则用默认 IS'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'br.issue.no.prefix');
 
 -- 企业三项资料（EPD101 料件备案镜像行必填）：以下为演示值，上线前必须在 参数设置 中替换为海关备案真实值
