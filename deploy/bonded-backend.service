@@ -1,0 +1,22 @@
+# 保税维修平台后端 systemd 服务
+# 安装：cp deploy/bonded-backend.service /etc/systemd/system/ && systemctl daemon-reload
+# 启动：systemctl enable --now bonded-backend
+# 日志：journalctl -u bonded-backend -f
+
+[Unit]
+Description=Bonded Repair Platform Backend (ruoyi-admin)
+After=network.target docker.service
+Wants=docker.service
+
+[Service]
+Type=simple
+# 建议专用运行用户；使用 root 时删除 User 行即可
+# User=bonded
+WorkingDirectory=/opt/bonded/backend
+ExecStart=/usr/bin/java -Xms512m -Xmx1024m -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=512m -Duser.timezone=Asia/Shanghai -jar /opt/bonded/backend/ruoyi-admin.jar
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=143
+
+[Install]
+WantedBy=multi-user.target
