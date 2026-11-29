@@ -36,7 +36,7 @@
 | manager | admin123 | 仓储经理 | 普通角色（仅维修管理菜单） |
 | entadmin | admin123 | 企业管理员 | 维修管理菜单 + 用户/角色/岗位管理（自助开账号） |
 
-云服务器（阿里云/腾讯云）生产部署：**[deploy/部署指南.md](deploy/部署指南.md)**，或一键升级脚本 `deploy/deploy.sh`。
+云服务器（阿里云/腾讯云）生产部署：**[docs/manual/部署指南.md](docs/manual/部署指南.md)**，或一键升级脚本 `deploy/deploy.sh`。
 
 ## 文档索引
 
@@ -44,7 +44,7 @@
 |---|---|
 | [docs/业务说明.md](docs/业务说明.md) | 业务流程、六类货物标记、单证申报链路与状态机、库存口径、海关联动 |
 | [docs/开发环境搭建.md](docs/开发环境搭建.md) | 本地开发环境：基础设施、数据库初始化、前后端启动、常见问题 |
-| [deploy/部署指南.md](deploy/部署指南.md) | 云服务器生产部署：安全组、Docker、systemd、Nginx、HTTPS、备份升级 |
+| [docs/manual/部署指南.md](docs/manual/部署指南.md) | 云服务器生产部署：安全组、Docker、systemd、Nginx、HTTPS、备份升级 |
 | [docs/prd/保税维修工作台PRD-V1.md](docs/prd/保税维修工作台PRD-V1.md) | 产品需求 |
 | [docs/design/保税维修工作台详细设计-V1.md](docs/design/保税维修工作台详细设计-V1.md) | 详细设计 |
 | [docs/design/规范符合性审计-V1.md](docs/design/规范符合性审计-V1.md) | 规范符合性审计 |
