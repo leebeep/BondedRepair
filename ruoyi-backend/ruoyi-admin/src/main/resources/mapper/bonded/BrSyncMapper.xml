@@ -50,7 +50,8 @@
         select last_uuid from br_outbound where del_flag = '0' and customs_status in ('20', '21') and last_uuid is not null and last_uuid != '' and update_time &lt; date_sub(now(), interval 30 minute)
     </select>
 
+    <!-- 物料预录入编号列是 uuid（无 last_uuid），与删除/变更判定的口径一致 -->
     <select id="selectQueryUuidsMaterial" resultType="java.lang.String">
-        select last_uuid from br_material where del_flag = '0' and customs_status in ('20', '21') and last_uuid is not null and last_uuid != '' and update_time &lt; date_sub(now(), interval 30 minute)
+        select uuid from br_material where del_flag = '0' and customs_status in ('20', '21') and uuid is not null and uuid != '' and update_time &lt; date_sub(now(), interval 30 minute)
     </select>
 </mapper>

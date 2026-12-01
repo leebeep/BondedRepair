@@ -148,8 +148,10 @@ public class BrIssueServiceImpl implements IBrIssueService
             workOrderService.rebuildRepairItems(db.getWorkOrderId());
         }
         workOrderService.rebuildRepairItems(issue.getWorkOrderId());
+        // 退单回执不冲台账，改单重审前先冲销原 ISSUE 流水，避免重复扣减
         if ("06".equals(db.getDocStatus()))
         {
+            ledgerService.reverseDoc("br_issue", issue.getId());
             issueMapper.updateDeclareResult(issue.getId(), db.getLastUuid(), "01", "00", db.getExecuteType());
         }
         audit(issue.getId());
@@ -201,7 +203,10 @@ public class BrIssueServiceImpl implements IBrIssueService
     {
         BrIssue h = issueMapper.selectById(id);
         if (h == null) { throw new ServiceException("发料单不存在"); }
-        if (!"01".equals(h.getDocStatus())) { throw new ServiceException("发料单【" + h.getIssueNo() + "】已审核"); }
+        if (!"01".equals(h.getDocStatus()) && !"06".equals(h.getDocStatus()))
+        {
+            throw new ServiceException("发料单【" + h.getIssueNo() + "】当前状态不可审核");
+        }
         // 退单(06)重审：先冲销原 ISSUE 流水（数量取反），再按当前明细重新记账，避免重复入账
         if ("06".equals(h.getDocStatus()))
         {

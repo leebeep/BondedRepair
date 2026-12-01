@@ -192,6 +192,7 @@ import DeclareReceiptDialog from '../components/DeclareReceiptDialog.vue'
 import useUserStore from '@/store/modules/user'
 import { ElMessage } from 'element-plus'
 
+const { proxy } = getCurrentInstance()
 const board = ref({})
 const activeTab = ref('logs')
 // 状态图例弹窗开关

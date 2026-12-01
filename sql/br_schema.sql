@@ -373,7 +373,7 @@ CREATE TABLE br_declare_log (
   receipt_history TEXT NULL COMMENT '回执历史JSON数组[{source,resultStatus,msg,resultTime}],结果变化时追加',
   sync_flag    VARCHAR(1) DEFAULT '0' COMMENT '回执进度: 0-待回执(未收到任何回执) 1-已受理(uuid已回写) 2-已终态(2Y/2N/22/23/24/29)',
   create_time DATETIME NULL,
-  PRIMARY KEY (id), KEY idx_biz (biz_table, biz_id)
+  PRIMARY KEY (id), KEY idx_biz (biz_table, biz_id), KEY idx_biztype_uuid (biz_type, uuid)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='申报日志';
 
 CREATE TABLE br_customs_dict (

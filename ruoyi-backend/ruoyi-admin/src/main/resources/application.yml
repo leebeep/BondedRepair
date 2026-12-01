@@ -89,8 +89,8 @@ spring:
       port: 6380
       # 数据库索引
       database: 0
-      # 密码
-      password: br_dev_2026
+      # 密码（各企业部署用 REDIS_PASSWORD 环境变量覆盖）
+      password: ${REDIS_PASSWORD:br_dev_2026}
       # 连接超时时间
       timeout: 10s
       lettuce:
@@ -108,8 +108,8 @@ spring:
 token:
   # 令牌自定义标识
   header: Authorization
-  # 令牌密钥
-  secret: abcdefghijklmnopqrstuvwxyz
+  # 令牌密钥（各企业部署用 TOKEN_SECRET 环境变量覆盖，禁止使用默认值上线）
+  secret: ${TOKEN_SECRET:c2af97919ff4a27d7adb0edec3c70f1118b9b5ddc19444cd23b042c7c03b9569}
   # 令牌有效期（默认30分钟）
   expireTime: 30
 

@@ -127,9 +127,10 @@ public class BrInboundServiceImpl implements IBrInboundService
             item.setInboundId(inbound.getId());
             inboundMapper.insertItem(item);
         }
-        // 退单改单后回草稿，重新生效时以 executeType=2 变更重报（携带原 uuid）
+        // 退单改单后回草稿，重新生效时以 executeType=2 变更重报（携带原 uuid）；退单回执不冲台账，改单重审前先冲销原 IN 流水
         if ("06".equals(db.getDocStatus()))
         {
+            ledgerService.reverseDoc("br_inbound", inbound.getId());
             inboundMapper.updateDeclareResult(inbound.getId(), db.getLastUuid(), "01", "00", db.getExecuteType());
         }
         audit(inbound.getId());
@@ -172,7 +173,10 @@ public class BrInboundServiceImpl implements IBrInboundService
     {
         BrInbound h = inboundMapper.selectById(id);
         if (h == null) { throw new ServiceException("入库单不存在"); }
-        if (!"01".equals(h.getDocStatus())) { throw new ServiceException("入库单【" + h.getInboundNo() + "】已审核"); }
+        if (!"01".equals(h.getDocStatus()) && !"06".equals(h.getDocStatus()))
+        {
+            throw new ServiceException("入库单【" + h.getInboundNo() + "】当前状态不可审核");
+        }
         // 退单(06)重审：先冲销原 IN 流水（数量取反），再按当前明细重新记账，避免重复入账
         if ("06".equals(h.getDocStatus()))
         {
@@ -332,6 +336,8 @@ public class BrInboundServiceImpl implements IBrInboundService
             {
                 throw new ServiceException("保税商品【" + m.getMaterialName() + "】第一法定数量必填（规范 §3.2.1）");
             }
+            if (item.getUnit1Num() != null && item.getUnit1Num().signum() < 0) { throw new ServiceException("第一法定数量不能为负数"); }
+            if (item.getUnit2Num() != null && item.getUnit2Num().signum() < 0) { throw new ServiceException("第二法定数量不能为负数"); }
             // 规范 §3.2.2：busiType=99 其他 时入库说明必填
             if ("99".equals(inbound.getBusiType()) && StringUtils.isEmpty(item.getBusiDesc()))
             {

@@ -105,8 +105,8 @@
           <el-col :span="12"><el-form-item label="法定计量单位2"><el-input :value="customsUnitLabel(pickedMaterial?.unit2)" disabled placeholder="自动带出" /></el-form-item></el-col>
         </el-row>
         <el-row>
-          <el-col :span="12"><el-form-item label="第一法定数量" prop="unit1Num"><el-input-number v-model="itemForm.unit1Num" :precision="5" controls-position="right" style="width: 100%" /></el-form-item></el-col>
-          <el-col :span="12"><el-form-item label="第二法定数量"><el-input-number v-model="itemForm.unit2Num" :precision="5" controls-position="right" style="width: 100%" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="第一法定数量" prop="unit1Num"><el-input-number v-model="itemForm.unit1Num" :min="0" :precision="5" controls-position="right" style="width: 100%" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="第二法定数量"><el-input-number v-model="itemForm.unit2Num" :min="0" :precision="5" controls-position="right" style="width: 100%" /></el-form-item></el-col>
         </el-row>
         <template v-if="isDecl01">
           <el-row>

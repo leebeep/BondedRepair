@@ -4,11 +4,11 @@ spring:
         type: com.alibaba.druid.pool.DruidDataSource
         driverClassName: com.mysql.cj.jdbc.Driver
         druid:
-            # 主库数据源
+            # 主库数据源（url/账号/口令均可用环境变量覆盖，各企业部署按需注入）
             master:
-                url: jdbc:mysql://localhost:3307/bonded_repair?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2B8
-                username: root
-                password: br_root_2026
+                url: ${BR_DB_URL:jdbc:mysql://localhost:3307/bonded_repair?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2B8}
+                username: ${BR_DB_USERNAME:root}
+                password: ${BR_DB_PASSWORD:br_root_2026}
             # 从库数据源
             slave:
                 # 从数据源开关/默认关闭
@@ -46,9 +46,9 @@ spring:
                 # 设置白名单，不填则允许所有访问
                 allow:
                 url-pattern: /druid/*
-                # 控制台管理用户名和密码
-                login-username: ruoyi
-                login-password: 123456
+                # 控制台管理用户名和密码（生产用环境变量注入，禁用默认弱口令）
+                login-username: ${BR_DRUID_USER:ruoyi}
+                login-password: ${BR_DRUID_PWD:dru1d-Stat-V1ew-2026}
             filter:
                 stat:
                     enabled: true

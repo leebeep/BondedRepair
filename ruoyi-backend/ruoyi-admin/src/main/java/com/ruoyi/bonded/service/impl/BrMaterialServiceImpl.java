@@ -146,6 +146,7 @@ public class BrMaterialServiceImpl implements IBrMaterialService
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public int updateBrMaterial(BrMaterial material)
     {
         BrMaterial db = materialMapper.selectBrMaterialById(material.getId());
@@ -153,8 +154,9 @@ public class BrMaterialServiceImpl implements IBrMaterialService
         {
             throw new ServiceException("物料不存在");
         }
-        // 申报在途（已提交备案/变更/作废，等待海关回执）锁定编辑，防止与在途申报冲突
-        if ("1".equals(db.getDeclareStatus()))
+        // 在途锁定按海关状态为准（20 已同步海关 / 21 申报中等待回执），declare_status 仅作辅助：
+        // 补报任务等链路可能推进 customs_status 而未同步 declare_status，只看后者会绕过锁定
+        if ("20".equals(db.getCustomsStatus()) || "21".equals(db.getCustomsStatus()) || "1".equals(db.getDeclareStatus()))
         {
             throw new ServiceException("物料【" + db.getMaterialName() + "】申报在途，等待海关回执后再修改");
         }

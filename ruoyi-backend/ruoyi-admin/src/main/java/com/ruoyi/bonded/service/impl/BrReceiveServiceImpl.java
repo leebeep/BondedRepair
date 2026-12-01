@@ -149,8 +149,10 @@ public class BrReceiveServiceImpl implements IBrReceiveService
             item.setReceiveId(receive.getId());
             receiveMapper.insertItem(item);
         }
+        // 退单回执不冲台账，改单重审前先冲销原 RCV 流水，避免重复入账
         if ("06".equals(db.getDocStatus()))
         {
+            ledgerService.reverseDoc("br_receive", receive.getId());
             receiveMapper.updateDeclareResult(receive.getId(), db.getLastUuid(), "01", "00", db.getExecuteType());
         }
         audit(receive.getId());
@@ -200,7 +202,10 @@ public class BrReceiveServiceImpl implements IBrReceiveService
     {
         BrReceive h = receiveMapper.selectById(id);
         if (h == null) { throw new ServiceException("收料单不存在"); }
-        if (!"01".equals(h.getDocStatus())) { throw new ServiceException("收料单【" + h.getReceiveNo() + "】已审核"); }
+        if (!"01".equals(h.getDocStatus()) && !"06".equals(h.getDocStatus()))
+        {
+            throw new ServiceException("收料单【" + h.getReceiveNo() + "】当前状态不可审核");
+        }
         // 退单(06)重审：先冲销原 RCV 流水（数量取反），再按当前明细重新记账，避免重复入账
         if ("06".equals(h.getDocStatus()))
         {

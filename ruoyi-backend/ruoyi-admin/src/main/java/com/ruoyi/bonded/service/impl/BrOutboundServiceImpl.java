@@ -133,6 +133,8 @@ public class BrOutboundServiceImpl implements IBrOutboundService
         }
         if ("06".equals(db.getDocStatus()))
         {
+            // 退单回执不冲台账，改单重审前先冲销原 OUT 流水，避免重复扣减
+            ledgerService.reverseDoc("br_outbound", outbound.getId());
             outboundMapper.updateDeclareResult(outbound.getId(), db.getLastUuid(), "01", "00", db.getExecuteType());
         }
         audit(outbound.getId());
