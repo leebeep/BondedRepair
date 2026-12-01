@@ -69,9 +69,9 @@ spring:
   servlet:
     multipart:
       # 单个文件大小
-      max-file-size: 10MB
-      # 设置总上传的文件大小
-      max-request-size: 20MB
+      max-file-size: 20MB
+      # 设置总上传的文件大小（与 nginx client_max_body_size 50m 同口径）
+      max-request-size: 50MB
   jackson:
     time-zone: GMT+8
     date-format: yyyy-MM-dd HH:mm:ss

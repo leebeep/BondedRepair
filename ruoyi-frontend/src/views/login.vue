@@ -75,7 +75,7 @@
       </div>
     </div>
     <!-- 底部版权 -->
-    <div class="login-footer">Copyright © 2026 犀云ERP</div>
+    <div class="login-footer">Copyright © 2026 保税维修综合管理平台</div>
   </div>
 </template>
 

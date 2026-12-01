@@ -1,7 +1,7 @@
 {
   "name": "xiyun-erp-frontend",
   "version": "3.9.2",
-  "description": "犀云ERP（保税维修管理系统）前端",
+  "description": "保税维修综合管理平台前端",
   "author": "BondedRepair",
   "license": "MIT",
   "type": "module",
