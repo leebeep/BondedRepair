@@ -32,10 +32,9 @@ sources:
       serviceConnection: gkhd87hp6jcqnzru
 
 # 校验器实测：条目不接受 name 属性；type 合法值 = String|Number|Object|Boolean|Enum|Remote
+# 实测坑：YAML variables 同名条目会压过「变量和缓存」界面变量（RELEASE_TAG 曾在界面填了 v1.0.0
+# 仍被 YAML 空值覆盖），故 RELEASE_TAG 不在这里定义，唯一来源=界面字符变量。
 variables:
-  - key: RELEASE_TAG
-    type: String
-    value: "" # 运行时手填，如 v1.0.0；下游步骤据此 checkout 并拼 OSS 目录
   - key: OSS_BUCKET
     type: String
     value: br-release
