@@ -31,7 +31,6 @@
       <template #header>
         <div class="head-row">
           <span>更新记录</span>
-          <el-button icon="Download" size="small" @click="handleExport">导出更新记录</el-button>
         </div>
       </template>
       <el-form :inline="true" size="small">
@@ -108,11 +107,6 @@ function resetList() {
   getList()
 }
 function cancel() { proxy.$tab.closeOpenPage({ path: '/bonded/stock' }) }
-function handleExport() {
-  const params = { materialId }
-  if (dateRange.value && dateRange.value.length === 2) { params.beginTime = dateRange.value[0]; params.endTime = dateRange.value[1] }
-  proxy.download('/bonded/stock/ledger/export', params, `${stock.value.materialCd || 'material'}_update_records.xlsx`)
-}
 
 getMaterialStock(materialId).then(r => { stock.value = r.data.stock; loading.value = false })
 getList()

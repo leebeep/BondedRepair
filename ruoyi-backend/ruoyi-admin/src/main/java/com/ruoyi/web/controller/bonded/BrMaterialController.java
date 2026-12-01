@@ -17,6 +17,7 @@ import com.ruoyi.bonded.domain.BrMaterial;
 import com.ruoyi.bonded.service.BrImportService;
 import com.ruoyi.bonded.service.IBrMaterialService;
 import com.ruoyi.common.annotation.Log;
+import com.ruoyi.bonded.service.BondedDicts;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.TableDataInfo;
@@ -64,6 +65,12 @@ public class BrMaterialController extends BaseController
             material = scoped;
         }
         List<BrMaterial> list = materialService.selectBrMaterialList(material);
+        for (BrMaterial m : list)
+        {
+            m.setCalcUnit(BondedDicts.unit(m.getCalcUnit()));
+            m.setUnit1(BondedDicts.unit(m.getUnit1()));
+            m.setUnit2(BondedDicts.unit(m.getUnit2()));
+        }
         ExcelUtil<BrMaterial> util = new ExcelUtil<BrMaterial>(BrMaterial.class);
         util.exportExcel(response, list, "物料清单数据");
     }

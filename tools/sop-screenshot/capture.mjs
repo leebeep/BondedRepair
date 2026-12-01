@@ -75,6 +75,18 @@ async function main() {
     console.log('done ->', OUT)
     return
   }
+  // 库存详情页改版后可单独重跑：node tools/sop-screenshot/capture.mjs stock
+  if (process.argv[2] === 'stock') {
+    const token = await login()
+    const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 })
+    await ctx.addCookies([{ name: 'Admin-Token', value: token, url: BASE }])
+    const page = await ctx.newPage()
+    await gotoShot(page, '/bonded/stockDetail?materialId=1', '11b-库存台账流水')
+    await ctx.close()
+    await browser.close()
+    console.log('done ->', OUT)
+    return
+  }
   const token = await login()
   const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 })
   await ctx.addCookies([{ name: 'Admin-Token', value: token, url: BASE }])

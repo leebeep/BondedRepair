@@ -53,6 +53,10 @@ public class BrStockController extends BaseController
             query = scoped;
         }
         List<BrMaterialStock> list = stockMapper.selectStockSummary(query);
+        for (BrMaterialStock s : list)
+        {
+            s.setCalcUnit(com.ruoyi.bonded.service.BondedDicts.unit(s.getCalcUnit()));
+        }
         com.ruoyi.common.utils.poi.ExcelUtil<BrMaterialStock> util = new com.ruoyi.common.utils.poi.ExcelUtil<>(BrMaterialStock.class);
         util.exportExcel(response, list, "物料库存结存");
     }
@@ -65,16 +69,6 @@ public class BrStockController extends BaseController
         startPage();
         List<BrStockLedger> list = ledgerMapper.selectList(query);
         return getDataTable(list);
-    }
-
-    /** 物料台账流水导出（详情页"导出更新记录"用） */
-    @PreAuthorize("@ss.hasPermi('bonded:stock:list')")
-    @PostMapping("/ledger/export")
-    public void ledgerExport(jakarta.servlet.http.HttpServletResponse response, BrStockLedger query)
-    {
-        List<BrStockLedger> list = ledgerMapper.selectList(query);
-        com.ruoyi.common.utils.poi.ExcelUtil<BrStockLedger> util = new com.ruoyi.common.utils.poi.ExcelUtil<>(BrStockLedger.class);
-        util.exportExcel(response, list, "库存台账");
     }
 
     /** 物料库存详情：物料基本信息 + 当前结存 + 本月四向流量 */

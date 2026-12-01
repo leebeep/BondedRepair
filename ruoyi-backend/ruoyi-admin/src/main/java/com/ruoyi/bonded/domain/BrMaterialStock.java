@@ -13,20 +13,12 @@ import lombok.Data;
 public class BrMaterialStock
 {
     private Long materialId;
-    /** 冗余：货物类型(六类标记) */
-    private String markType;
-    @Excel(name = "企业库存")
-    private BigDecimal qty;
-    /** 海关库存：终审通过（海关状态22）单据自动计算 = 入库成功累计 − 出库成功累计 */
-    @Excel(name = "海关库存")
-    private BigDecimal customsQty;
-    @Excel(name = "最近变动时间", dateFormat = "yyyy-MM-dd HH:mm:ss")
-    private Date lastBizTime;
     private Date updateTime;
 
-    /** 关联物料基本信息（联查 br_material，非本表字段） */
+    /** 关联物料基本信息（联查 br_material，非本表字段）。@Excel 按字段声明顺序输出，导出列序对齐库存页面 */
     @Excel(name = "物料编号")
     private String materialCd;
+    @Excel(name = "版本号")
     private String version;
     @Excel(name = "物料名称")
     private String materialName;
@@ -34,9 +26,21 @@ public class BrMaterialStock
     private String gModel;
     @Excel(name = "HS编码")
     private String codeTs;
-    private String calcUnit;
-    @Excel(name = "是否保税")
+    /** 冗余：货物类型(六类标记)，导出按 readConverterExp 转中文 */
+    @Excel(name = "物料属性", readConverterExp = "1=待维修货物,2=已维修货物,3=无法维修货物,4=维修用料件,5=旧件或坏件,6=边角料,8=维修服务费")
+    private String markType;
+    @Excel(name = "是否保税", readConverterExp = "1=保税,0=非保税")
     private String isBonded;
+    @Excel(name = "计量单位")
+    private String calcUnit;
+    @Excel(name = "企业库存")
+    private BigDecimal qty;
+    /** 海关库存：终审通过（海关状态22）单据自动计算 = 入库成功累计 − 出库成功累计 */
+    @Excel(name = "海关库存")
+    private BigDecimal customsQty;
+    @Excel(name = "最近变动时间", dateFormat = "yyyy-MM-dd HH:mm:ss")
+    private Date lastBizTime;
+
     private String declareStatus;
 
     /** 查询用：最近变动时间范围 */

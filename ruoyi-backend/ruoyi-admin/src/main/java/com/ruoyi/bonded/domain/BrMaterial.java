@@ -23,9 +23,6 @@ public class BrMaterial extends BaseEntity
     @Excel(name = "版本号")
     private String version;
 
-    @Excel(name = "计量单位")
-    private String calcUnit;
-
     @Excel(name = "物料名称")
     private String materialName;
 
@@ -42,6 +39,10 @@ public class BrMaterial extends BaseEntity
     @Excel(name = "是否保税")
     private String isBonded;
 
+    @JsonProperty("gModel")
+    @Excel(name = "规格型号")
+    private String gModel;
+
     @Excel(name = "HS编码")
     private String codeTs;
 
@@ -49,9 +50,8 @@ public class BrMaterial extends BaseEntity
     @Excel(name = "HS商品名称")
     private String gName;
 
-    @JsonProperty("gModel")
-    @Excel(name = "规格型号")
-    private String gModel;
+    @Excel(name = "计量单位")
+    private String calcUnit;
 
     /** 法定计量单位1 / 2 */
     @Excel(name = "法定计量单位1")
@@ -74,10 +74,6 @@ public class BrMaterial extends BaseEntity
     @Excel(name = "备案状态")
     private String declareStatus;
 
-    /** 预录入编号 */
-    @Excel(name = "预录入编号", width = 34)
-    private String uuid;
-
     /** 海关状态 customs_status */
     @Excel(name = "海关状态")
     private String customsStatus;
@@ -85,6 +81,10 @@ public class BrMaterial extends BaseEntity
     /** 执行策略 1-备案 2-变更 3-作废 */
     @Excel(name = "执行策略")
     private String executeType;
+
+    /** 预录入编号 */
+    @Excel(name = "预录入编号", width = 34)
+    private String uuid;
 
     private String delFlag;
 

@@ -106,7 +106,7 @@ public class BrExportService
             vo.setCodeTs(i.getCodeTs());
             vo.setGName(i.getGName());
             vo.setSpecificationsModels(firstNonEmpty(i.getGModel(), i.getSpecificationsModels()));
-            vo.setCalcUnit(i.getCalcUnit());
+            vo.setCalcUnit(BondedDicts.unit(i.getCalcUnit()));
             vo.setStorageCnt(i.getStorageCnt());
             vo.setPrice(i.getPrice());
             vo.setCurrency(i.getCurrency());
@@ -170,7 +170,7 @@ public class BrExportService
             vo.setVersion(i.getVersion());
             vo.setMaterialName(i.getMaterialName());
             vo.setGModel(i.getGModel());
-            vo.setCalcUnit(i.getCalcUnit());
+            vo.setCalcUnit(BondedDicts.unit(i.getCalcUnit()));
             vo.setIssueQty(i.getIssueQty());
             vo.setPrice(i.getPrice());
             vo.setGoodsSourceType(BondedDicts.sourceType(i.getGoodsSourceType()));
@@ -228,7 +228,7 @@ public class BrExportService
             vo.setVersion(i.getVersion());
             vo.setMaterialName(i.getMaterialName());
             vo.setGModel(i.getGModel());
-            vo.setCalcUnit(i.getCalcUnit());
+            vo.setCalcUnit(BondedDicts.unit(i.getCalcUnit()));
             vo.setMaterialNum(i.getMaterialNum());
             vo.setReturnType(BondedDicts.returnType(i.getReturnType()));
             itemVos.add(vo);
@@ -287,7 +287,7 @@ public class BrExportService
             vo.setVersion(i.getVersion());
             vo.setMaterialName(i.getMaterialName());
             vo.setSpecificationsModels(firstNonEmpty(i.getGModel(), i.getSpecificationsModels()));
-            vo.setCalcUnit(i.getCalcUnit());
+            vo.setCalcUnit(BondedDicts.unit(i.getCalcUnit()));
             vo.setDeliveryCnt(i.getDeliveryCnt());
             vo.setPrice(i.getPrice());
             vo.setCurrency(i.getCurrency());
@@ -316,8 +316,6 @@ public class BrExportService
             vo.setId(l.getId());
             vo.setBizType(BondedDicts.bizType(l.getBizType()));
             vo.setBizNo(l.getBizNo());
-            vo.setBizTable(l.getBizTable());
-            vo.setMirrorTable(l.getMirrorTable());
             vo.setExecuteType(BondedDicts.executeType(l.getExecuteType()));
             vo.setUuid(l.getUuid());
             vo.setResultStatus(BondedDicts.resultStatus(l.getResultStatus()));
