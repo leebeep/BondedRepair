@@ -19,6 +19,7 @@
             </el-tooltip>
           </template>
           <el-button icon="InfoFilled" :style="canEdit ? 'margin-left: 12px' : ''" @click="legendOpen = true">状态图例</el-button>
+          <el-button icon="Connection" @click="linkOpen = true">数据链路</el-button>
         </div>
       </div>
     </el-card>
@@ -57,6 +58,50 @@
               <tr><td class="lg-key"><span class="lg-tag danger">入库失败 / 退单</span></td><td class="lg-val">查看回执错误信息 → 修改单据 → 变更重报</td></tr>
             </tbody>
           </table>
+        </div>
+      </div>
+    </el-dialog>
+
+    <!-- 数据链路弹窗（方案A）：一张单从系统到海关走哪几步、现在在谁手上。
+         与状态图例分工：图例＝单个标签的含义（字典），链路＝步骤顺序与卡点处置（地图）；
+         步骤标签复用图例 .lg-tag 同源配色，保证与列表实际标签一致（R7） -->
+    <el-dialog v-model="linkOpen" title="数据链路" width="900px" append-to-body>
+      <div class="link-body">
+        <div class="link-flow">
+          <div v-for="s in linkSteps" :key="s.no" class="link-step">
+            <div class="link-card">
+              <div class="link-no">第 {{ s.no }} 步</div>
+              <div class="link-ic"><el-icon><component :is="s.icon" /></el-icon></div>
+              <div class="link-ttl">{{ s.title }}</div>
+              <span class="link-who">{{ s.who }}</span>
+              <div class="link-txt">{{ s.desc }}</div>
+              <div v-if="s.tags" class="link-tags">
+                <span v-for="t in s.tags" :key="t.cls + t.text" class="lg-tag" :class="t.cls">{{ t.text }}</span>
+              </div>
+            </div>
+            <span v-if="s.no < linkSteps.length" class="link-arrow">›</span>
+          </div>
+        </div>
+
+        <div class="link-back">
+          <el-icon><Refresh /></el-icon>
+          <b>结果原路回来</b>
+          <span class="link-back-txt">海关把结论回给公服 → 公服推给客户端 → 客户端写回系统。页面每 60 秒自己刷新，你不用点。</span>
+          <span class="lg-tag success">入库成功 / 审核通过</span>
+          <span class="lg-tag danger">退单</span>
+        </div>
+
+        <div class="link-hd">卡住了怎么看（每一步对应的现象与你要做的事）</div>
+        <div class="link-brs">
+          <div v-for="b in linkStucks" :key="b.cls" class="link-br" :class="b.cls">
+            <div class="link-brhd"><el-icon><component :is="b.icon" /></el-icon>{{ b.title }}</div>
+            <p>{{ b.txt }}</p>
+          </div>
+        </div>
+
+        <div class="link-foot">
+          想知道某个状态标签的含义，看
+          <el-button link type="primary" @click="linkOpen = false; legendOpen = true">状态图例</el-button>
         </div>
       </div>
     </el-dialog>
@@ -197,6 +242,20 @@ const board = ref({})
 const activeTab = ref('logs')
 // 状态图例弹窗开关
 const legendOpen = ref(false)
+// 数据链路弹窗开关 + 静态文案（纯展示，不涉及接口与状态计算）
+const linkOpen = ref(false)
+const linkSteps = [
+  { no: 1, icon: 'Document', title: '你把单录进来', who: '你 · 在本系统', desc: '保存单据，主管在系统里审核通过。' },
+  { no: 2, icon: 'Tickets', title: '系统整理成报文', who: '系统 · 自动', desc: '按海关格式排好，放进待取队列。', tags: [{ cls: 'info', text: '未同步镜像' }] },
+  { no: 3, icon: 'Monitor', title: '客户端取走', who: '海关客户端 · 企业电脑', desc: '那台装了客户端的电脑开机，它自己来拿。', tags: [{ cls: 'primary', text: '已同步镜像' }] },
+  { no: 4, icon: 'Stamp', title: '盖章上传', who: '客户端 → 海南公服', desc: '用企业证书加密签名后传给公服平台。' },
+  { no: 5, icon: 'OfficeBuilding', title: '海关审核', who: '公服 → 海关', desc: '公服发预录入编号，转海关审核。', tags: [{ cls: 'primary', text: '已同步海关' }, { cls: 'warn', text: '海关处理中' }] }
+]
+const linkStucks = [
+  { cls: 'warn', icon: 'Clock', title: '停在第 2~3 步', txt: '状态红字「已同步镜像·超时」＝企业那台电脑的客户端没开机。开机后系统自动继续，不用重报。' },
+  { cls: 'bad', icon: 'CircleClose', title: '停在第 5 步被退回', txt: '状态「退单 / 入库失败」＝海关不认这张单。点开日志看「回执消息」，改完单据走变更重报。' },
+  { cls: 'ok', icon: 'CircleCheck', title: '走完全程', txt: '状态「入库成功 / 审核通过」＝海关已受理完毕，库存和单据状态自动更新。' }
+]
 const logs = ref([]); const loading = ref(false); const logTotal = ref(0)
 // 首次进页显示骨架，之后的查询/翻页沿用表格转圈（避免近即时操作闪烁）
 const firstLoading = ref(true)
@@ -377,4 +436,34 @@ setInterval(() => { getBoard(); getSyncBoard(); getQueryStatus() }, 60000)
 .lg-tag.success { color: var(--br-tag-text-success); background: var(--el-color-success-light-9); }
 .lg-tag.danger { color: var(--br-tag-text-danger); background: var(--el-color-danger-light-9); }
 .lg-tag.stale { color: var(--br-tag-text-danger); background: var(--el-color-danger-light-9); border: 1px dashed var(--el-color-danger); }
+
+/* 数据链路弹窗：横向 5 步（窄屏自动换行）+ 回程虚线条 + 三个卡点分支。
+   配色只走既有令牌（与图例、列表 tag 同源）；内容区 60vh 内滚动，口径同回执详情弹窗 */
+.link-body { max-height: 60vh; overflow-y: auto; padding-right: 4px; }
+.link-flow { display: flex; align-items: stretch; flex-wrap: wrap; gap: 10px 0; }
+.link-step { flex: 1 1 150px; min-width: 150px; position: relative; padding-right: 14px; display: flex; }
+.link-step:last-child { padding-right: 0; }
+.link-card { flex: 1; border: 1px solid var(--el-border-color-lighter); border-radius: 10px; padding: 10px; background: var(--el-bg-color); }
+.link-no { font-size: 11px; color: var(--br-muted); letter-spacing: 0.5px; }
+.link-ic { width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin: 4px 0 6px; font-size: 15px; color: var(--br-tag-text-primary); background: var(--el-color-primary-light-9); }
+.link-ttl { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.link-who { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 4px; margin-bottom: 5px; color: var(--br-tag-text-primary); background: var(--el-color-primary-light-9); }
+.link-txt { font-size: 12px; line-height: 1.5; color: var(--br-muted); }
+.link-tags { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+.link-arrow { position: absolute; right: 1px; top: 40px; font-size: 15px; color: var(--el-text-color-placeholder); }
+.link-back { margin-top: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px dashed var(--el-border-color); border-radius: 10px; background: var(--el-fill-color-light); }
+.link-back b { font-size: 13px; }
+.link-back .link-back-txt { flex: 1 1 320px; min-width: 0; font-size: 12px; color: var(--br-muted); }
+.link-hd { font-size: 12px; font-weight: 600; color: var(--br-muted); margin: 16px 0 6px; }
+.link-brs { display: flex; gap: 10px; flex-wrap: wrap; }
+.link-br { flex: 1 1 240px; min-width: 0; padding: 9px 11px; border: 1px solid var(--el-border-color-lighter); border-left-width: 3px; border-radius: 8px; }
+.link-br p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--br-muted); }
+.link-brhd { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.link-br.warn { border-left-color: var(--el-color-warning); }
+.link-br.warn .link-brhd { color: var(--br-tag-text-warning); }
+.link-br.bad { border-left-color: var(--el-color-danger); }
+.link-br.bad .link-brhd { color: var(--br-tag-text-danger); }
+.link-br.ok { border-left-color: var(--el-color-success); }
+.link-br.ok .link-brhd { color: var(--br-tag-text-success); }
+.link-foot { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--el-border-color-lighter); font-size: 12px; color: var(--br-muted); }
 </style>

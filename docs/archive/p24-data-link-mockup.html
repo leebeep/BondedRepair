@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P24 联网看板数据链路 · 方案对照</title>
+<style>
+body{margin:0;background:#f6f8fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+#dl37-root{max-width:1180px;margin:0 auto}
+</style>
+</head>
+<body>
+<div id="dl37-root" class="dl37 dl37-light">
+<style>
+  #dl37-root {
+    --bg:#f6f8fb; --card:#ffffff; --bd:#e8ecf1; --tx:#1e293b; --mu:#5c6b80;
+    --pri:#2563eb; --pri-tx:#1d4ed8; --pri-9:#eef4ff;
+    --ok:#15803d; --ok-9:#f0fdf4; --bad:#c0322a; --bad-9:#fef2f2;
+    --warn:#b45309; --warn-9:#fffbeb; --info:#4b5563; --info-9:#f1f5f9;
+    --hover:#f1f5f9; --line:#cbd5e1;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--tx); padding:18px; display:block; line-height:1.5; font-size:14px;
+  }
+  #dl37-root.dl37-dark {
+    --bg:#101418; --card:#1a1f26; --bd:#2b2f36; --tx:#e5e7eb; --mu:#9ca3af;
+    --pri:#2563eb; --pri-tx:#6692f1; --pri-9:#1e2740;
+    --ok:#4ade80; --ok-9:#16261c; --bad:#f87171; --bad-9:#2a1618;
+    --warn:#fbbf24; --warn-9:#2a2213; --info:#9ca3af; --info-9:#232a33;
+    --hover:#232a33; --line:#3a4250;
+  }
+  #dl37-root * { box-sizing:border-box; }
+  #dl37-root .dl37-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  #dl37-root .dl37-seg { display:inline-flex; border:1px solid var(--bd); border-radius:8px; overflow:hidden; background:var(--card); }
+  #dl37-root .dl37-seg button { border:0; background:transparent; color:var(--mu); padding:6px 12px; font-size:13px; cursor:pointer; font-family:inherit; }
+  #dl37-root .dl37-seg button + button { border-left:1px solid var(--bd); }
+  #dl37-root .dl37-seg button[aria-selected="true"] { background:var(--pri); color:#fff; font-weight:600; }
+  #dl37-root .dl37-seg.dl37-seg-theme button { padding:6px 10px; }
+  #dl37-root .dl37-hint { font-size:12px; color:var(--mu); margin-left:auto; }
+  #dl37-root .dl37-taglabel { font-size:12px; color:var(--mu); }
+
+  /* ===== 工具条复刻（真实页面 .switch-bar） ===== */
+  #dl37-root .dl37-card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px 16px; margin-bottom:12px; }
+  #dl37-root .dl37-switchbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+  #dl37-root .dl37-swleft { display:flex; align-items:center; }
+  #dl37-root .dl37-swtitle { font-weight:600; margin-right:8px; }
+  #dl37-root .dl37-switch { width:40px; height:20px; border-radius:10px; background:var(--pri); position:relative; display:inline-block; vertical-align:middle; }
+  #dl37-root .dl37-switch::after { content:""; position:absolute; width:16px; height:16px; border-radius:50%; background:#fff; top:2px; right:2px; }
+  #dl37-root .dl37-swdesc { color:var(--mu); font-size:12px; margin-left:10px; }
+  #dl37-root .dl37-btns { display:flex; align-items:center; gap:12px; }
+  #dl37-root .dl37-btn { display:inline-flex; align-items:center; gap:6px; background:var(--card); color:var(--tx);
+    border:1px solid var(--line); border-radius:6px; padding:5px 12px; font-size:13px; cursor:pointer; font-family:inherit; }
+  #dl37-root .dl37-btn:hover { border-color:var(--pri-tx); color:var(--pri-tx); background:var(--pri-9); }
+  #dl37-root .dl37-btn svg { width:14px; height:14px; fill:currentColor; flex:none; }
+  #dl37-root .dl37-btn.dl37-new { position:relative; border-color:var(--pri); color:var(--pri-tx); background:var(--pri-9); font-weight:600; }
+  #dl37-root .dl37-badge { position:absolute; top:-9px; right:-14px; background:var(--bad); color:#fff; font-size:10px;
+    padding:1px 5px; border-radius:8px; font-weight:600; white-space:nowrap; }
+
+  /* ===== 弹窗外框 ===== */
+  #dl37-root .dl37-dlg { background:var(--card); border:1px solid var(--bd); border-radius:12px;
+    box-shadow:0 12px 32px rgba(15,23,42,.12); max-width:900px; }
+  #dl37-root .dl37-dlg-hd { display:flex; align-items:center; padding:16px 20px 12px; border-bottom:1px solid var(--bd); }
+  #dl37-root .dl37-dlg-ttl { font-size:16px; font-weight:600; }
+  #dl37-root .dl37-dlg-sub { font-size:12px; color:var(--mu); margin-left:10px; }
+  #dl37-root .dl37-dlg-x { margin-left:auto; color:var(--mu); font-size:16px; cursor:pointer; }
+  #dl37-root .dl37-dlg-bd { padding:18px 20px 20px; }
+
+  /* ===== 方案A：横向链路 ===== */
+  #dl37-root .dl37-flow { display:flex; align-items:stretch; gap:0; flex-wrap:wrap; }
+  #dl37-root .dl37-step { flex:1 1 132px; min-width:132px; padding:0 6px 0 0; position:relative; }
+  #dl37-root .dl37-stepbox { border:1px solid var(--bd); border-radius:10px; padding:10px; height:100%; background:var(--card); }
+  #dl37-root .dl37-stepbox:hover { border-color:var(--pri); background:var(--pri-9); }
+  #dl37-root .dl37-stepno { font-size:11px; color:var(--mu); letter-spacing:.5px; }
+  #dl37-root .dl37-stepic { width:26px; height:26px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+    background:var(--pri-9); color:var(--pri-tx); margin:4px 0 6px; }
+  #dl37-root .dl37-stepic svg { width:16px; height:16px; fill:currentColor; }
+  #dl37-root .dl37-stepttl { font-size:13px; font-weight:600; margin-bottom:3px; }
+  #dl37-root .dl37-stepwho { font-size:11px; color:var(--pri-tx); background:var(--pri-9); display:inline-block; padding:0 6px; border-radius:4px; margin-bottom:5px; }
+  #dl37-root .dl37-steptxt { font-size:12px; color:var(--mu); }
+  #dl37-root .dl37-arrow { position:absolute; right:-4px; top:44px; color:var(--line); font-size:14px; z-index:2; }
+  #dl37-root .dl37-back { margin-top:14px; border:1px dashed var(--line); border-radius:10px; padding:10px 12px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:var(--info-9); }
+  #dl37-root .dl37-back svg { width:16px; height:16px; fill:var(--pri-tx); flex:none; }
+  #dl37-root .dl37-back b { font-size:13px; }
+  #dl37-root .dl37-back span { font-size:12px; color:var(--mu); }
+  #dl37-root .dl37-branches { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  #dl37-root .dl37-br { flex:1 1 240px; min-width:0; border:1px solid var(--bd); border-left:3px solid; border-radius:8px; padding:9px 11px; }
+  #dl37-root .dl37-br.ok { border-left-color:var(--ok); } #dl37-root .dl37-br.warn { border-left-color:var(--warn); } #dl37-root .dl37-br.bad { border-left-color:var(--bad); }
+  #dl37-root .dl37-brhd { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; margin-bottom:4px; }
+  #dl37-root .dl37-brhd svg { width:14px; height:14px; fill:currentColor; }
+  #dl37-root .dl37-br.ok .dl37-brhd { color:var(--ok); } #dl37-root .dl37-br.warn .dl37-brhd { color:var(--warn); } #dl37-root .dl37-br.bad .dl37-brhd { color:var(--bad); }
+  #dl37-root .dl37-br p { margin:0; font-size:12px; color:var(--mu); }
+  #dl37-root .dl37-tag { display:inline-flex; padding:1px 8px; border-radius:4px; font-size:12px; white-space:nowrap; }
+  #dl37-root .dl37-tag.pri { color:var(--pri-tx); background:var(--pri-9); }
+  #dl37-root .dl37-tag.ok { color:var(--ok); background:var(--ok-9); }
+  #dl37-root .dl37-tag.bad { color:var(--bad); background:var(--bad-9); }
+  #dl37-root .dl37-tag.warn { color:var(--warn); background:var(--warn-9); }
+  #dl37-root .dl37-tag.info { color:var(--info); background:var(--info-9); }
+  #dl37-root .dl37-tag.stale { color:var(--bad); background:var(--bad-9); border:1px dashed var(--bad); }
+  #dl37-root .dl37-maphd { font-size:12px; font-weight:600; color:var(--mu); margin:16px 0 6px; }
+
+  /* ===== 方案B：三泳道 ===== */
+  #dl37-root .dl37-lanes { display:grid; grid-template-columns:88px 1fr; gap:0; }
+  #dl37-root .dl37-lane { display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600;
+    color:var(--pri-tx); background:var(--pri-9); border-radius:8px; margin:4px 8px 4px 0; padding:10px 4px; text-align:center; }
+  #dl37-root .dl37-lane.srv { color:var(--ok); background:var(--ok-9); } #dl37-root .dl37-lane.pub { color:var(--info); background:var(--info-9); }
+  #dl37-root .dl37-lrow { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px dashed var(--bd); flex-wrap:wrap; }
+  #dl37-root .dl37-lrow:last-child { border-bottom:0; }
+  #dl37-root .dl37-lcell { border:1px solid var(--bd); border-radius:8px; padding:7px 10px; font-size:12px; background:var(--card); }
+  #dl37-root .dl37-lcell b { font-size:12px; }
+  #dl37-root .dl37-lcell .t { color:var(--mu); font-size:11px; margin-left:6px; }
+  #dl37-root .dl37-parrow { color:var(--line); font-size:13px; }
+  #dl37-root .dl37-parrow.back { color:var(--pri-tx); }
+
+  /* ===== 方案C：三段极简（嵌在图例弹窗顶部） ===== */
+  #dl37-root .dl37-tri { display:flex; align-items:center; gap:8px; border:1px solid var(--bd); border-radius:10px; padding:12px; background:var(--info-9); flex-wrap:wrap; }
+  #dl37-root .dl37-tribox { flex:1 1 180px; border-radius:8px; padding:9px 11px; background:var(--card); border:1px solid var(--bd); }
+  #dl37-root .dl37-tribox b { display:block; font-size:13px; margin-bottom:2px; }
+  #dl37-root .dl37-tribox span { font-size:12px; color:var(--mu); }
+  #dl37-root .dl37-legendgrid { display:flex; gap:16px; flex-wrap:wrap; margin-top:14px; }
+  #dl37-root .dl37-lg { flex:1 1 300px; min-width:0; }
+  #dl37-root .dl37-lgcap { font-size:13px; font-weight:600; padding-left:8px; border-left:3px solid; margin-bottom:4px; }
+  #dl37-root .dl37-lgcap.sync { color:var(--pri-tx); border-color:var(--pri-tx); }
+  #dl37-root .dl37-lgcap.danger { color:var(--bad); border-color:var(--bad); }
+  #dl37-root .dl37-lgcap.cst { color:var(--tx); border-color:var(--tx); }
+  #dl37-root .dl37-lg table { width:100%; border-collapse:collapse; font-size:12px; }
+  #dl37-root .dl37-lg td { padding:5px 8px 5px 0; border-bottom:1px solid var(--bd); }
+  #dl37-root .dl37-lg tr:last-child td { border-bottom:0; }
+  #dl37-root .dl37-lg .k { width:130px; white-space:nowrap; }
+  #dl37-root .dl37-lg .v { color:var(--mu); }
+
+  /* ===== 文案对照 ===== */
+  #dl37-root .dl37-copy { margin-top:16px; border-top:1px solid var(--bd); padding-top:14px; }
+  #dl37-root .dl37-copy h4 { margin:0 0 8px; font-size:13px; }
+  #dl37-root .dl37-copy table { width:100%; border-collapse:collapse; font-size:12px; }
+  #dl37-root .dl37-copy th, #dl37-root .dl37-copy td { border:1px solid var(--bd); padding:6px 8px; text-align:left; vertical-align:top; }
+  #dl37-root .dl37-copy th { background:var(--info-9); font-weight:600; color:var(--mu); }
+  #dl37-root .dl37-copy del { color:var(--bad); text-decoration:none; }
+  #dl37-root .dl37-copy ins { color:var(--ok); text-decoration:none; font-weight:600; }
+  #dl37-root .dl37-note { font-size:12px; color:var(--mu); margin-top:10px; }
+  #dl37-root .dl37-hide { display:none; }
+</style>
+
+<div class="dl37-bar">
+  <div class="dl37-seg" role="tablist">
+    <button data-v="cur" aria-selected="false">现状（只有状态图例）</button>
+    <button data-v="A" aria-selected="true">方案A · 横向链路（推荐）</button>
+    <button data-v="B" aria-selected="false">方案B · 三泳道</button>
+    <button data-v="C" aria-selected="false">方案C · 三段极简（不加按钮）</button>
+  </div>
+  <div class="dl37-seg dl37-seg-theme"><button data-act="theme">切换暗色</button></div>
+  <span class="dl37-hint">按钮位置＝联网看板「状态图例」右侧 · 图标为真实 Element Plus 路径</span>
+</div>
+
+<!-- 工具条：真实 DOM 结构复刻 -->
+<div class="dl37-card">
+  <div class="dl37-switchbar">
+    <div class="dl37-swleft">
+      <span class="dl37-swtitle">自动申报</span>
+      <span class="dl37-switch"></span>
+      <span class="dl37-swdesc">开：单据审核通过 / 物料保存后自动申报，由海关客户端采集</span>
+    </div>
+    <div class="dl37-btns">
+      <button class="dl37-btn"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M771.776 794.88A384 384 0 0 1 128 512h64a320 320 0 0 0 555.712 216.448H654.72a32 32 0 1 1 0-64h149.056a32 32 0 0 1 32 32v148.928a32 32 0 1 1-64 0v-50.56zM276.288 295.616h92.992a32 32 0 0 1 0 64H220.16a32 32 0 0 1-32-32V178.56a32 32 0 0 1 64 0v50.56A384 384 0 0 1 896.128 512h-64a320 320 0 0 0-555.776-216.384z"/></svg>立即补报待申报</button>
+      <button class="dl37-btn"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="m795.904 750.72 124.992 124.928a32 32 0 0 1-45.248 45.248L750.656 795.904a416 416 0 1 1 45.248-45.248zM480 832a352 352 0 1 0 0-704 352 352 0 0 0 0 704"/></svg>立即主动查询</button>
+      <button class="dl37-btn"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M512 64a448 448 0 1 1 0 896.064A448 448 0 0 1 512 64m67.2 275.072c33.28 0 60.288-23.104 60.288-57.344s-27.072-57.344-60.288-57.344c-33.28 0-60.16 23.104-60.16 57.344s26.88 57.344 60.16 57.344M590.912 699.2c0-6.848 2.368-24.64 1.024-34.752l-52.608 60.544c-10.88 11.456-24.512 19.392-30.912 17.28a12.99 12.99 0 0 1-8.256-14.72l87.68-276.992c7.168-35.136-12.544-67.2-54.336-71.296-44.096 0-108.992 44.736-148.48 101.504 0 6.784-1.28 23.68.064 33.792l52.544-60.608c10.88-11.328 23.552-19.328 29.952-17.152a12.8 12.8 0 0 1 7.808 16.128L388.48 728.576c-10.048 32.256 8.96 63.872 55.04 71.04 67.84 0 107.904-43.648 147.456-100.416z"/></svg>状态图例</button>
+      <button class="dl37-btn dl37-new" data-open="A"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M640 384v64H448a128 128 0 0 0-128 128v128a128 128 0 0 0 128 128h320a128 128 0 0 0 128-128V576a128 128 0 0 0-64-110.848V394.88c74.56 26.368 128 97.472 128 181.056v128a192 192 0 0 1-192 192H448a192 192 0 0 1-192-192V576a192 192 0 0 1 192-192z"/><path d="M384 640v-64h192a128 128 0 0 0 128-128V320a128 128 0 0 0-128-128H256a128 128 0 0 0-128 128v128a128 128 0 0 0 64 110.848v70.272A192.06 192.06 0 0 1 64 448V320a192 192 0 0 1 192-192h320a192 192 0 0 1 192 192v128a192 192 0 0 1-192 192z"/></svg>数据链路<span class="dl37-badge">本次新增</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 方案A ============ -->
+<div class="dl37-pane" data-pane="A">
+  <div class="dl37-dlg">
+    <div class="dl37-dlg-hd"><span class="dl37-dlg-ttl">数据链路</span><span class="dl37-dlg-sub">一张单从系统到海关，走这 5 步</span><span class="dl37-dlg-x">×</span></div>
+    <div class="dl37-dlg-bd">
+      <div class="dl37-flow">
+        <div class="dl37-step"><div class="dl37-stepbox">
+          <div class="dl37-stepno">第 1 步</div><div class="dl37-stepic"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M832 384H576V128H192v768h640zm-26.496-64L640 154.496V320zM160 64h480l256 256v608a32 32 0 0 1-32 32H160a32 32 0 0 1-32-32V96a32 32 0 0 1 32-32m160 448h384v64H320zm0-192h160v64H320zm0 384h384v64H320z"/></svg></div>
+          <div class="dl37-stepttl">你把单录进来</div><span class="dl37-stepwho">你 · 在本系统</span>
+          <div class="dl37-steptxt">保存单据，主管在系统里审核通过。</div>
+        </div><div class="dl37-arrow">›</div></div>
+        <div class="dl37-step"><div class="dl37-stepbox">
+          <div class="dl37-stepno">第 2 步</div><div class="dl37-stepic"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M192 128v768h640V128zm-32-64h704a32 32 0 0 1 32 32v832a32 32 0 0 1-32 32H160a32 32 0 0 1-32-32V96a32 32 0 0 1 32-32m160 448h384v64H320zm0-192h192v64H320zm0 384h384v64H320z"/></svg></div>
+          <div class="dl37-stepttl">系统整理成报文</div><span class="dl37-stepwho">系统 · 自动</span>
+          <div class="dl37-steptxt">按海关格式排好，放进待取队列。</div>
+          <div style="margin-top:6px"><span class="dl37-tag info">未同步镜像</span></div>
+        </div><div class="dl37-arrow">›</div></div>
+        <div class="dl37-step"><div class="dl37-stepbox">
+          <div class="dl37-stepno">第 3 步</div><div class="dl37-stepic"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M544 768v128h192a32 32 0 1 1 0 64H288a32 32 0 1 1 0-64h192V768H192A128 128 0 0 1 64 640V256a128 128 0 0 1 128-128h640a128 128 0 0 1 128 128v384a128 128 0 0 1-128 128zM192 192a64 64 0 0 0-64 64v384a64 64 0 0 0 64 64h640a64 64 0 0 0 64-64V256a64 64 0 0 0-64-64z"/></svg></div>
+          <div class="dl37-stepttl">客户端取走</div><span class="dl37-stepwho">海关客户端 · 企业电脑</span>
+          <div class="dl37-steptxt">那台装了客户端的电脑开机，它自己来拿。</div>
+          <div style="margin-top:6px"><span class="dl37-tag pri">已同步镜像</span></div>
+        </div><div class="dl37-arrow">›</div></div>
+        <div class="dl37-step"><div class="dl37-stepbox">
+          <div class="dl37-stepno">第 4 步</div><div class="dl37-stepic"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M624 475.968V640h144a128 128 0 0 1 128 128H128a128 128 0 0 1 128-128h144V475.968a192 192 0 1 1 224 0M128 896v-64h768v64z"/></svg></div>
+          <div class="dl37-stepttl">盖章上传</div><span class="dl37-stepwho">客户端 → 海南公服</span>
+          <div class="dl37-steptxt">用企业证书加密签名后传给公服平台。</div>
+        </div><div class="dl37-arrow">›</div></div>
+        <div class="dl37-step" style="padding-right:0"><div class="dl37-stepbox">
+          <div class="dl37-stepno">第 5 步</div><div class="dl37-stepic"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M192 128v704h384V128zm-32-64h448a32 32 0 0 1 32 32v768a32 32 0 0 1-32 32H160a32 32 0 0 1-32-32V96a32 32 0 0 1 32-32"/><path d="M256 256h256v64H256zm0 192h256v64H256zm0 192h256v64H256zm384-128h128v64H640zm0 128h128v64H640zM64 832h896v64H64z"/><path d="M640 384v448h192V384zm-32-64h256a32 32 0 0 1 32 32v512a32 32 0 0 1-32 32H608a32 32 0 0 1-32-32V352a32 32 0 0 1 32-32"/></svg></div>
+          <div class="dl37-stepttl">海关审核</div><span class="dl37-stepwho">公服 → 海关</span>
+          <div class="dl37-steptxt">公服发预录入编号，转海关审。</div>
+          <div style="margin-top:6px"><span class="dl37-tag pri">已同步海关</span> <span class="dl37-tag warn">海关处理中</span></div>
+        </div></div>
+      </div>
+
+      <div class="dl37-back"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M771.776 794.88A384 384 0 0 1 128 512h64a320 320 0 0 0 555.712 216.448H654.72a32 32 0 1 1 0-64h149.056a32 32 0 0 1 32 32v148.928a32 32 0 1 1-64 0v-50.56zM276.288 295.616h92.992a32 32 0 0 1 0 64H220.16a32 32 0 0 1-32-32V178.56a32 32 0 0 1 64 0v50.56A384 384 0 0 1 896.128 512h-64a320 320 0 0 0-555.776-216.384z"/></svg>
+        <b>结果原路回来</b>
+        <span>海关把结论回给公服 → 公服推给客户端 → 客户端写回系统。页面每 60 秒自己刷新，你不用点。</span>
+        <span style="margin-left:auto"><span class="dl37-tag ok">入库成功 / 审核通过</span> <span class="dl37-tag bad">退单</span></span>
+      </div>
+
+      <div class="dl37-maphd">卡住了怎么看（每一步对应的现象与你要做的事）</div>
+      <div class="dl37-branches">
+        <div class="dl37-br warn"><div class="dl37-brhd"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M512 896a384 384 0 1 0 0-768 384 384 0 0 0 0 768m0 64a448 448 0 1 1 0-896 448 448 0 0 1 0 896"/><path d="M480 256a32 32 0 0 1 32 32v256a32 32 0 0 1-64 0V288a32 32 0 0 1 32-32"/><path d="M480 512h256q32 0 32 32t-32 32H480q-32 0-32-32t32-32"/></svg>停在第 2~3 步</div>
+          <p>状态红字 <b>已同步镜像·超时</b> ＝ 企业那台电脑的客户端没开机。开机后自动继续，不用重报。</p></div>
+        <div class="dl37-br bad"><div class="dl37-brhd"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="m466.752 512-90.496-90.496a32 32 0 0 1 45.248-45.248L512 466.752l90.496-90.496a32 32 0 1 1 45.248 45.248L557.248 512l90.496 90.496a32 32 0 1 1-45.248 45.248L512 557.248l-90.496 90.496a32 32 0 0 1-45.248-45.248z"/><path d="M512 896a384 384 0 1 0 0-768 384 384 0 0 0 0 768m0 64a448 448 0 1 1 0-896 448 448 0 0 1 0 896"/></svg>停在第 5 步被退回</div>
+          <p>状态 <b>退单 / 入库失败</b> ＝ 海关不认这张单。点开日志看「回执消息」，改完单据走变更重报。</p></div>
+        <div class="dl37-br ok"><div class="dl37-brhd"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M512 896a384 384 0 1 0 0-768 384 384 0 0 0 0 768m0 64a448 448 0 1 1 0-896 448 448 0 0 1 0 896"/><path d="M745.344 361.344a32 32 0 0 1 45.312 45.312l-288 288a32 32 0 0 1-45.312 0l-160-160a32 32 0 1 1 45.312-45.312L480 626.752z"/></svg>走完全程</div>
+          <p>状态 <b>入库成功 / 审核通过</b> ＝ 海关已受理完毕，库存和单据状态自动更新。</p></div>
+      </div>
+
+      <div class="dl37-copy">
+        <h4>本方案用词对照（含与现有标签的映射，避免图例与链路对不上）</h4>
+        <table>
+          <tr><th style="width:96px">位置</th><th style="width:190px">若照抄技术说法</th><th>效果图采用</th></tr>
+          <tr><td>第 2 步</td><td><del>写入镜像库 / 待采集</del></td><td><ins>系统整理成报文，放进待取队列</ins> —— 不出现"库/表"字样；右侧仍标注列表里能看到的 <b>未同步镜像</b> 标签原文</td></tr>
+          <tr><td>第 3 步</td><td><del>客户端采集镜像表</del></td><td><ins>客户端取走</ins>，并把"没开机"和超时标红直接绑到同一句</td></tr>
+          <tr><td>第 6 段</td><td><del>回执写回 + 60 秒轮询推进</del></td><td><ins>结果原路回来，页面每 60 秒自己刷新</ins></td></tr>
+          <tr><td>按钮名</td><td>数据链路</td><td>备选：<b>申报流程</b> / <b>报文怎么走</b>（更口语但少了"为什么"）</td></tr>
+        </table>
+        <div class="dl37-note">口径待定：本页开关说明与状态图例现在仍写「写入镜像库 / 未同步镜像 / 已同步镜像」。链路图刻意避开这些词，只用括号回指列表标签。<b>是否把标签本身也改成白话（约 12 处 tag 文案），属于另一件事，需你单独确认。</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 方案B ============ -->
+<div class="dl37-pane dl37-hide" data-pane="B">
+  <div class="dl37-dlg">
+    <div class="dl37-dlg-hd"><span class="dl37-dlg-ttl">数据链路</span><span class="dl37-dlg-sub">按角色分泳道，去程实线、回程灰字</span><span class="dl37-dlg-x">×</span></div>
+    <div class="dl37-dlg-bd">
+      <div class="dl37-lanes">
+        <div class="dl37-lane">本系统<br>工作台</div>
+        <div>
+          <div class="dl37-lrow"><div class="dl37-lcell"><b>录单 + 审核通过</b><span class="t">你操作，即时</span></div><span class="dl37-parrow">→</span><div class="dl37-lcell"><b>整理成海关报文</b><span class="t">自动</span></div></div>
+          <div class="dl37-lrow"><span class="dl37-parrow back">←</span><div class="dl37-lcell"><b>收到结果，状态自动更新</b><span class="t">每 60 秒</span></div></div>
+        </div>
+        <div class="dl37-lane">企业电脑<br>客户端</div>
+        <div>
+          <div class="dl37-lrow"><span class="dl37-parrow">←</span><div class="dl37-lcell"><b>开机后来取</b><span class="t">没开机就卡在这</span></div><span class="dl37-parrow">→</span><div class="dl37-lcell"><b>加密 + 企业证书签名</b></div></div>
+          <div class="dl37-lrow"><span class="dl37-parrow back">←</span><div class="dl37-lcell"><b>把海关的回执搬回来</b></div></div>
+        </div>
+        <div class="dl37-lane pub">公服平台<br>与海关</div>
+        <div>
+          <div class="dl37-lrow"><span class="dl37-parrow">←</span><div class="dl37-lcell"><b>上传海南公服</b><span class="t">受理并发预录入编号</span></div><span class="dl37-parrow">→</span><div class="dl37-lcell"><b>海关审核</b><span class="t">时长不由系统控制</span></div></div>
+          <div class="dl37-lrow"><span class="dl37-parrow back">←</span><div class="dl37-lcell"><b>下发回执</b><span class="t">通过 / 退单 / 转人工</span></div></div>
+        </div>
+      </div>
+      <div class="dl37-maphd">每行右侧标"这一步谁在动、要多久"</div>
+      <div class="dl37-branches">
+        <div class="dl37-br warn"><div class="dl37-brhd"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M512 896a384 384 0 1 0 0-768 384 384 0 0 0 0 768m0 64a448 448 0 1 1 0-896 448 448 0 0 1 0 896"/><path d="M480 256a32 32 0 0 1 32 32v256a32 32 0 0 1-64 0V288a32 32 0 0 1 32-32"/><path d="M480 512h256q32 0 32 32t-32 32H480q-32 0-32-32t32-32"/></svg>最长的一段</div><p>海关审核多久系统管不了，可用【立即主动查询】去公服问一次。</p></div>
+        <div class="dl37-br bad"><div class="dl37-brhd"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="m466.752 512-90.496-90.496a32 32 0 0 1 45.248-45.248L512 466.752l90.496-90.496a32 32 0 1 1 45.248 45.248L557.248 512l90.496 90.496a32 32 0 1 1-45.248 45.248L512 557.248l-90.496 90.496a32 32 0 0 1-45.248-45.248z"/><path d="M512 896a384 384 0 1 0 0-768 384 384 0 0 0 0 768m0 64a448 448 0 1 1 0-896 448 448 0 0 1 0 896"/></svg>最常卡的一段</div><p>客户端没开机 → 报文取不走 → 列表超时标红。</p></div>
+      </div>
+      <div class="dl37-note">方案B 信息最准（能看清"谁的责任"），但三泳道 × 往返对小白读起来更累，也放不下"卡住了怎么办"分支。若选它，建议按钮改名「申报流程」。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 方案C ============ -->
+<div class="dl37-pane dl37-hide" data-pane="C">
+  <div class="dl37-dlg">
+    <div class="dl37-dlg-hd"><span class="dl37-dlg-ttl">状态图例</span><span class="dl37-dlg-sub">不新增按钮，在现有弹窗顶部加一条三段链路</span><span class="dl37-dlg-x">×</span></div>
+    <div class="dl37-dlg-bd">
+      <div class="dl37-tri">
+        <div class="dl37-tribox"><b><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="m64 448 832-320-128 704-446.08-243.328L832 192 242.816 545.472zm256 512V657.024L512 768z"/></svg> ① 报出去</b><span>系统整理报文 → 客户端取走 → 盖章上传公服</span></div>
+        <div class="dl37-parrow">→</div>
+        <div class="dl37-tribox"><b><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M192 128v704h384V128zm-32-64h448a32 32 0 0 1 32 32v768a32 32 0 0 1-32 32H160a32 32 0 0 1-32-32V96a32 32 0 0 1 32-32"/><path d="M256 256h256v64H256zm0 192h256v64H256zm0 192h256v64H256zm384-128h128v64H640zm0 128h128v64H640zM64 832h896v64H64z"/><path d="M640 384v448h192V384zm-32-64h256a32 32 0 0 1 32 32v512a32 32 0 0 1-32 32H608a32 32 0 0 1-32-32V352a32 32 0 0 1 32-32"/></svg> ② 海关审</b><span>公服受理、海关审核，时长不由系统控制</span></div>
+        <div class="dl37-parrow">→</div>
+        <div class="dl37-tribox"><b><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M771.776 794.88A384 384 0 0 1 128 512h64a320 320 0 0 0 555.712 216.448H654.72a32 32 0 1 1 0-64h149.056a32 32 0 0 1 32 32v148.928a32 32 0 1 1-64 0v-50.56zM276.288 295.616h92.992a32 32 0 0 1 0 64H220.16a32 32 0 0 1-32-32V178.56a32 32 0 0 1 64 0v50.56A384 384 0 0 1 896.128 512h-64a320 320 0 0 0-555.776-216.384z"/></svg> ③ 结果回来</b><span>回执原路返回，页面每 60 秒自动刷新</span></div>
+      </div>
+      <div class="dl37-legendgrid">
+        <div class="dl37-lg"><div class="dl37-lgcap sync">系统链路</div><table><tbody>
+          <tr><td class="k"><span class="dl37-tag info">未同步镜像</span></td><td class="v">报文已排好，等客户端取</td></tr>
+          <tr><td class="k"><span class="dl37-tag pri">已同步镜像</span></td><td class="v">客户端已取走上传</td></tr>
+        </tbody></table></div>
+        <div class="dl37-lg"><div class="dl37-lgcap cst">海关侧</div><table><tbody>
+          <tr><td class="k"><span class="dl37-tag warn">海关处理中</span></td><td class="v">等最终结果</td></tr>
+          <tr><td class="k"><span class="dl37-tag ok">审核通过</span></td><td class="v">终态成功</td></tr>
+        </tbody></table></div>
+        <div class="dl37-lg"><div class="dl37-lgcap danger">异常处置</div><table><tbody>
+          <tr><td class="k"><span class="dl37-tag stale">超时</span></td><td class="v">打开客户端即可</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="dl37-note">方案C 成本最低（不加按钮、不加弹窗，只在图例上方补一条 3 格），但把"链路"和"状态解释"混在一个弹窗里，5 步细节必须砍成 3 段；小白想知道"我这单到底在第几步"时仍然看不出来。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 现状 ============ -->
+<div class="dl37-pane dl37-hide" data-pane="cur">
+  <div class="dl37-dlg">
+    <div class="dl37-dlg-hd"><span class="dl37-dlg-ttl">状态图例</span><span class="dl37-dlg-sub">现状：只解释单个标签是什么，不解释一张单走了几步</span><span class="dl37-dlg-x">×</span></div>
+    <div class="dl37-dlg-bd">
+      <div class="dl37-legendgrid">
+        <div class="dl37-lg"><div class="dl37-lgcap sync">系统链路</div><table><tbody>
+          <tr><td class="k"><span class="dl37-tag info">未同步镜像</span></td><td class="v">尚未写入镜像库</td></tr>
+          <tr><td class="k"><span class="dl37-tag pri">已同步镜像</span></td><td class="v">等客户端采集；超时标红提醒打开客户端</td></tr>
+          <tr><td class="k"><span class="dl37-tag pri">已同步海关</span></td><td class="v">海关已受理，可主动查询</td></tr>
+          <tr><td class="k"><span class="dl37-tag bad">采集超时</span></td><td class="v">历史遗留状态，收到回执后自动归位</td></tr>
+        </tbody></table></div>
+        <div class="dl37-lg"><div class="dl37-lgcap cst">海关侧</div><table><tbody>
+          <tr><td class="k"><span class="dl37-tag warn">海关处理中</span></td><td class="v">收到处理中回执，等最终结果</td></tr>
+          <tr><td class="k"><span class="dl37-tag ok">入库成功/审核通过</span></td><td class="v">海关终态成功</td></tr>
+          <tr><td class="k"><span class="dl37-tag bad">入库失败/退单</span></td><td class="v">查看回执消息，改单后变更重报</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="dl37-note">现状的问题：图例按"标签"组织，用户看完仍然不知道"我这单现在到谁手上了"。「数据链路」按钮补的是<b>顺序感</b>，与图例是互补关系（图例＝字典，链路＝地图）。</div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('dl37-root');
+  if (!root) return;
+  var panes = root.querySelectorAll('.dl37-pane');
+  var btns = root.querySelectorAll('.dl37-seg button[data-v]');
+  function pick(v) {
+    for (var i = 0; i < btns.length; i++) btns[i].setAttribute('aria-selected', String(btns[i].getAttribute('data-v') === v));
+    for (var j = 0; j < panes.length; j++) {
+      var on = panes[j].getAttribute('data-pane') === v;
+      panes[j].classList[on ? 'remove' : 'add']('dl37-hide');
+    }
+  }
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener('click', function () { pick(this.getAttribute('data-v')); });
+  }
+  var tb = root.querySelector('.dl37-seg-theme button');
+  if (tb) tb.addEventListener('click', function () {
+    var dark = root.classList.toggle('dl37-dark');
+    root.classList.toggle('dl37-light', !dark);
+    tb.textContent = dark ? '切换亮色' : '切换暗色';
+  });
+  var nb = root.querySelector('.dl37-btn[data-open]');
+  if (nb) nb.addEventListener('click', function () { pick('A'); root.querySelector('.dl37-dlg').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+})();
+</script>
+
+</body>
+</html>
