@@ -47,6 +47,7 @@ stages:
     jobs:
       backend_job:
         name: 后端构建并上传
+        runsOn: public/cn-beijing
         steps:
           switch_tag_step:
             step: Command
@@ -87,6 +88,7 @@ stages:
 
       frontend_job:
         name: 前端构建并上传
+        runsOn: public/cn-beijing
         steps:
           switch_tag_step:
             step: Command
