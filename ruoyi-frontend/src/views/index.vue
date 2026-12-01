@@ -4,7 +4,7 @@
     <section class="hero">
       <div class="hero-text">
         <h2>{{ greeting }}，{{ userStore.name }}</h2>
-        <p>{{ todayText }} · 保税维修综合管理平台</p>
+        <p>{{ todayText }} · 犀云ERP</p>
       </div>
       <div class="hero-brief" v-loading="loading">
         <div class="hero-item">

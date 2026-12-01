@@ -105,4 +105,4 @@ SELECT 3, menu_id FROM sys_menu WHERE menu_id IN (1, 100, 101, 104) OR parent_id
 -- 清理若依演示公告，保留一条欢迎公告
 DELETE FROM sys_notice;
 INSERT INTO sys_notice (notice_title, notice_type, notice_content, status, create_by, create_time)
-VALUES ('欢迎使用保税维修综合管理平台', '2', '<p>平台已上线。请各账号首次登录后及时修改初始密码。</p>', '0', 'admin', sysdate());
+VALUES ('欢迎使用犀云ERP', '2', '<p>平台已上线。请各账号首次登录后及时修改初始密码。</p>', '0', 'admin', sysdate());
