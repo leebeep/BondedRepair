@@ -125,8 +125,12 @@ stages:
             with:
               run: |
                 set -e
-                # 制品附版本清单（升级手册 §4.4：包内附 VERSION）
-                printf 'tag=%s\ncommit=%s\nbuilt=%s\n' "$RELEASE_TAG" "$(git rev-parse HEAD)" "$(date -u +%FT%TZ)" \
+                # 制品附版本清单（升级手册 §4.4：包内附 VERSION）；sha256+字节数一并写进去，
+                # 企业侧 curl 下载后用 `sha256sum -c` 自证没截断/没拿错包。
+                JAR=ruoyi-backend/ruoyi-admin/target/ruoyi-admin.jar
+                printf 'tag=%s\ncommit=%s\nbuilt=%s\nfile=%s\nbytes=%s\nsha256=%s\n' \
+                  "$RELEASE_TAG" "$(git rev-parse HEAD)" "$(date -u +%FT%TZ)" \
+                  "ruoyi-admin.jar" "$(stat -c%s "$JAR")" "$(sha256sum "$JAR" | cut -d' ' -f1)" \
                   > ruoyi-backend/ruoyi-admin/target/VERSION-backend.txt
                 # 实测（12-02）：ossutil v1 1.7.19 的 V1 签名已被 OSS 服务端拒绝
                 # （403 AccessDenied "V1 signature is forbidden"），换 v2——v2 默认 V4 签名，必须给 --region。
@@ -178,15 +182,52 @@ stages:
             with:
               run: |
                 set -e
-                printf 'tag=%s\ncommit=%s\nbuilt=%s\n' "$RELEASE_TAG" "$(git rev-parse HEAD)" "$(date -u +%FT%TZ)" \
-                  > ruoyi-frontend/dist/VERSION-frontend.txt
                 (cd ruoyi-frontend && tar czf dist.tar.gz dist)
+                TGZ=ruoyi-frontend/dist.tar.gz
+                printf 'tag=%s\ncommit=%s\nbuilt=%s\nfile=%s\nbytes=%s\nsha256=%s\n' \
+                  "$RELEASE_TAG" "$(git rev-parse HEAD)" "$(date -u +%FT%TZ)" \
+                  "dist.tar.gz" "$(stat -c%s "$TGZ")" "$(sha256sum "$TGZ" | cut -d' ' -f1)" \
+                  > ruoyi-frontend/VERSION-frontend.txt
                 curl -fsSL -o /tmp/ossutil.zip https://gosspublic.alicdn.com/ossutil/v2/2.4.1/ossutil-2.4.1-linux-amd64.zip
                 unzip -qo /tmp/ossutil.zip -d /tmp/ossutil
                 OSSUTIL="$(find /tmp/ossutil -type f -name ossutil | head -1)"
                 [ -n "$OSSUTIL" ] || { echo "ossutil.zip 里没找到可执行文件：$(ls -R /tmp/ossutil)"; exit 1; }
                 chmod +x "$OSSUTIL"
                 "$OSSUTIL" cp ruoyi-frontend/dist.tar.gz "oss://$OSS_BUCKET/releases/$RELEASE_TAG/" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" --region "$OSS_REGION"
+                "$OSSUTIL" cp ruoyi-frontend/VERSION-frontend.txt "oss://$OSS_BUCKET/releases/$RELEASE_TAG/" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" --region "$OSS_REGION"
                 # ls 只是清单打印：RAM 策略若只给了 PutObject 会在这里 403，不该把整条流水线判红
                 "$OSSUTIL" ls "oss://$OSS_BUCKET/releases/$RELEASE_TAG/" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" --region "$OSS_REGION" \
                   || echo "（ls 失败可忽略，制品清单去 OSS 控制台 releases/$RELEASE_TAG/ 看）"
+
+  # ── 第三段：发版链接 ──
+  # 企业侧不做凭证分发：这一段把整个 releases/{tag}/ 前缀签成 7 天有效的下载 URL 打在日志里，
+  # 企业机器只用 curl 取包（不用装 ossutil）。presign 有效期上限实测就是 1w（--expires-duration 30d 被拒），
+  # 所以企业超过 7 天没升级，就单独重跑这一段重新签一批（不必重新构建）。
+  link_stage:
+    name: 发版链接阶段
+    jobs:
+      links_job:
+        name: 生成下载地址
+        runsOn:
+          group: public/cn-hangzhou
+          container: build-steps-public-registry.cn-beijing.cr.aliyuncs.com/build-steps/alinux3:latest
+        steps:
+          presign_step:
+            step: Command
+            name: 签 7 天 URL 并打印版本清单
+            with:
+              run: |
+                set -e
+                curl -fsSL -o /tmp/ossutil.zip https://gosspublic.alicdn.com/ossutil/v2/2.4.1/ossutil-2.4.1-linux-amd64.zip
+                unzip -qo /tmp/ossutil.zip -d /tmp/ossutil
+                OSSUTIL="$(find /tmp/ossutil -type f -name ossutil | head -1)"
+                [ -n "$OSSUTIL" ] || { echo "ossutil.zip 里没找到可执行文件：$(ls -R /tmp/ossutil)"; exit 1; }
+                chmod +x "$OSSUTIL"
+                CRED=(-i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" --region "$OSS_REGION")
+                PFX="oss://$OSS_BUCKET/releases/$RELEASE_TAG/"
+                echo "==== $RELEASE_TAG 下载地址（有效期 168h，企业侧 curl -o 直接取）===="
+                # -r 批量签要 oss:ListObjects 权限；输出里每行一个 URL
+                "$OSSUTIL" presign "$PFX" -r --expires-duration 168h "${CRED[@]}"
+                echo "==== 版本清单（发版记录直接抄）===="
+                "$OSSUTIL" cat "${PFX}VERSION-backend.txt" "${CRED[@]}"
+                "$OSSUTIL" cat "${PFX}VERSION-frontend.txt" "${CRED[@]}"
