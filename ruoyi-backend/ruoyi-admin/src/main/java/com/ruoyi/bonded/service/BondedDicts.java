@@ -20,7 +20,7 @@ public final class BondedDicts
     /** 关联申报单证类型：出库（outbound/form.vue，02/04 与入库语义不同） */
     private static final Map<String, String> OUT_FORM_TYPE = of("03", "报关单", "04", "公服出库单", "99", "其他");
     /** 单据状态（bonded.js docStatusMap） */
-    private static final Map<String, String> DOC_STATUS = of("01", "草稿", "03", "审核通过", "04", "已申报", "05", "申报通过", "06", "退单", "07", "已作废");
+    private static final Map<String, String> DOC_STATUS = of("01", "草稿", "03", "审核通过", "05", "申报通过", "06", "退单", "07", "已作废");
     /** 海关状态（bonded.js customsStatusMap） */
     private static final Map<String, String> CUSTOMS_STATUS = of(
             "00", "未同步镜像", "10", "已同步镜像", "20", "已同步海关", "21", "海关处理中",

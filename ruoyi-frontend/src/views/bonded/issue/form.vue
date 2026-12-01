@@ -6,7 +6,7 @@
       </template>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="150px">
         <el-row>
-          <el-col :span="12"><el-form-item label="发料单号" prop="issueNo"><el-input v-model="form.issueNo" placeholder="已自动生成，可修改" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="发料单号" prop="issueNo"><el-input v-model="form.issueNo" maxlength="60" placeholder="已自动生成，可修改" /></el-form-item></el-col>
           <el-col :span="12">
             <el-form-item label="维修工单" prop="workNo">
               <el-select v-model="form.workNo" filterable placeholder="请选择维修工单" style="width: 100%">

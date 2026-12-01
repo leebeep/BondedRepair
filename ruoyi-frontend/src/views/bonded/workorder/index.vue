@@ -53,11 +53,11 @@
     <el-dialog v-model="dialogVisible" class="br-dialog" :title="dialogTitle" width="520px" append-to-body destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
         <el-form-item label="工单号" prop="workNo">
-          <el-input v-model="form.workNo" :disabled="!!form.id" placeholder="已自动生成，可修改" />
+          <el-input v-model="form.workNo" maxlength="60" :disabled="!!form.id" placeholder="已自动生成，可修改" />
           <div class="field-tip" v-if="!form.id">按 参数设置[br.workorder.no.prefix] 自动生成（前缀+日期+3位流水）；保存后不可修改</div>
         </el-form-item>
         <el-form-item label="计划完工日期" prop="finishDate"><el-date-picker v-model="form.finishDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" /></el-form-item>
-        <el-form-item label="备注" prop="remark"><el-input v-model="form.remark" type="textarea" :rows="2" placeholder="选填" /></el-form-item>
+        <el-form-item label="备注" prop="remark"><el-input v-model="form.remark" type="textarea" :rows="2" maxlength="500" show-word-limit placeholder="选填" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取 消</el-button>

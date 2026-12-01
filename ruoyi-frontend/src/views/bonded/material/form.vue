@@ -9,19 +9,19 @@
         <el-row>
           <el-col :span="12">
             <el-form-item label="物料编号" prop="materialCd">
-              <el-input v-model="form.materialCd" :disabled="cdDisabled" :placeholder="cdPlaceholder" />
+              <el-input v-model="form.materialCd" maxlength="60" :disabled="cdDisabled" :placeholder="cdPlaceholder" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="版本号" prop="version">
-              <el-input v-model="form.version" placeholder="默认 1" />
+              <el-input v-model="form.version" maxlength="19" placeholder="默认 1" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
             <el-form-item label="物料名称" prop="materialName">
-              <el-input v-model="form.materialName" placeholder="按完整名称录入（六类标记为独立字段，不拼接）" />
+              <el-input v-model="form.materialName" maxlength="500" placeholder="按完整名称录入（六类标记为独立字段，不拼接）" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -55,19 +55,19 @@
         <el-row>
           <el-col :span="12">
             <el-form-item label="HS编码" prop="codeTs">
-              <el-input v-model="form.codeTs" :placeholder="form.isBonded === '1' ? '保税必填' : '选填'" />
+              <el-input v-model="form.codeTs" maxlength="10" :placeholder="form.isBonded === '1' ? '保税必填' : '选填'" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="HS商品名称" prop="gName">
-              <el-input v-model="form.gName" :placeholder="form.isBonded === '1' ? '保税必填' : '选填'" />
+              <el-input v-model="form.gName" maxlength="255" :placeholder="form.isBonded === '1' ? '保税必填' : '选填'" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
             <el-form-item label="规格型号" prop="gModel">
-              <el-input v-model="form.gModel" />
+              <el-input v-model="form.gModel" maxlength="255" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -97,12 +97,12 @@
         <el-row>
           <el-col :span="12">
             <el-form-item label="货物毛重" prop="totalGrossWt">
-              <el-input v-model="form.totalGrossWt" placeholder="保税必填，千克，如 1200.11111" />
+              <el-input v-model="form.totalGrossWt" maxlength="25" placeholder="保税必填，千克，如 1200.11111" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="货物净重" prop="totalNetWt">
-              <el-input v-model="form.totalNetWt" placeholder="保税必填，千克" />
+              <el-input v-model="form.totalNetWt" maxlength="25" placeholder="保税必填，千克" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -116,7 +116,7 @@
           </el-col>
         </el-row>
         <el-form-item label="备注" prop="remark">
-          <el-input v-model="form.remark" type="textarea" :rows="2" />
+          <el-input v-model="form.remark" type="textarea" :rows="2" maxlength="500" show-word-limit />
         </el-form-item>
       </el-form>
     </el-card>

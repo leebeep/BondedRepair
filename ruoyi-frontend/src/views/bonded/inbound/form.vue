@@ -6,7 +6,7 @@
       </template>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="150px">
         <el-row>
-          <el-col :span="12"><el-form-item label="入库单号" prop="inboundNo"><el-input v-model="form.inboundNo" placeholder="已自动生成，可修改" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="入库单号" prop="inboundNo"><el-input v-model="form.inboundNo" maxlength="60" placeholder="已自动生成，可修改" /></el-form-item></el-col>
           <el-col :span="12">
             <el-form-item label="入库业务类型" prop="busiType">
               <el-select v-model="form.busiType" style="width: 100%">
@@ -27,7 +27,7 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12"><el-form-item label="关联申报单证编号"><el-input v-model="form.relaCustomsFormNum" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="关联申报单证编号"><el-input v-model="form.relaCustomsFormNum" maxlength="60" /></el-form-item></el-col>
         </el-row>
         <el-form-item label="物料明细" required>
           <el-table :data="form.items" size="small" border empty-text="暂无明细，点击下方按钮添加" style="width: 100%">
@@ -110,15 +110,15 @@
         </el-row>
         <template v-if="isDecl01">
           <el-row>
-            <el-col :span="12"><el-form-item label="品牌类型" prop="brandType"><el-input v-model="itemForm.brandType" placeholder="径予放行申明时必填" /></el-form-item></el-col>
-            <el-col :span="12"><el-form-item label="监管方式" prop="tradeModeCd"><el-input v-model="itemForm.tradeModeCd" placeholder="径予放行申明时必填" /></el-form-item></el-col>
+            <el-col :span="12"><el-form-item label="品牌类型" prop="brandType"><el-input v-model="itemForm.brandType" maxlength="1" placeholder="径予放行申明时必填" /></el-form-item></el-col>
+            <el-col :span="12"><el-form-item label="监管方式" prop="tradeModeCd"><el-input v-model="itemForm.tradeModeCd" maxlength="4" placeholder="径予放行申明时必填" /></el-form-item></el-col>
           </el-row>
           <el-row>
-            <el-col :span="12"><el-form-item label="启抵国" prop="arrivingCountryCode"><el-input v-model="itemForm.arrivingCountryCode" placeholder="径予放行申明时必填" /></el-form-item></el-col>
-            <el-col :span="12"><el-form-item label="原产国" prop="endCountryCode"><el-input v-model="itemForm.endCountryCode" placeholder="径予放行申明时必填" /></el-form-item></el-col>
+            <el-col :span="12"><el-form-item label="启抵国" prop="arrivingCountryCode"><el-input v-model="itemForm.arrivingCountryCode" maxlength="3" placeholder="径予放行申明时必填" /></el-form-item></el-col>
+            <el-col :span="12"><el-form-item label="原产国" prop="endCountryCode"><el-input v-model="itemForm.endCountryCode" maxlength="3" placeholder="径予放行申明时必填" /></el-form-item></el-col>
           </el-row>
         </template>
-        <el-form-item v-if="isBusi99" label="入库说明" prop="busiDesc"><el-input v-model="itemForm.busiDesc" type="textarea" :rows="2" /></el-form-item>
+        <el-form-item v-if="isBusi99" label="入库说明" prop="busiDesc"><el-input v-model="itemForm.busiDesc" type="textarea" :rows="2" maxlength="256" show-word-limit /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="itemDialogVisible = false">取 消</el-button>

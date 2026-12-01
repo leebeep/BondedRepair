@@ -22,19 +22,19 @@
     <select id="selectDocByStatus" resultType="java.util.HashMap">
         select 'IN' as docType, doc_status as k, count(*) as cnt,
                sum(case when date(create_time) = curdate() then 1 else 0 end) as todayCnt
-        from br_inbound group by doc_status
+        from br_inbound where del_flag = '0' group by doc_status
         union all
         select 'OUT' as docType, doc_status as k, count(*) as cnt,
                sum(case when date(create_time) = curdate() then 1 else 0 end) as todayCnt
-        from br_outbound group by doc_status
+        from br_outbound where del_flag = '0' group by doc_status
         union all
         select 'ISSUE' as docType, doc_status as k, count(*) as cnt,
                sum(case when date(create_time) = curdate() then 1 else 0 end) as todayCnt
-        from br_issue group by doc_status
+        from br_issue where del_flag = '0' group by doc_status
         union all
         select 'RCV' as docType, doc_status as k, count(*) as cnt,
                sum(case when date(create_time) = curdate() then 1 else 0 end) as todayCnt
-        from br_receive group by doc_status
+        from br_receive where del_flag = '0' group by doc_status
     </select>
 
     <!-- 申报日志按回执状态计数 -->

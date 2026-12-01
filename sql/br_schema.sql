@@ -213,7 +213,7 @@ CREATE TABLE br_inbound (
   rela_customs_form_type VARCHAR(2) NOT NULL COMMENT '01/02/03/05/99',
   rela_customs_form_num  VARCHAR(60) NULL,
   in_out_time   DATETIME    NOT NULL COMMENT '入库时间',
-  doc_status    VARCHAR(2)  NOT NULL DEFAULT '01' COMMENT '01-草稿 02-待审核 03-审核通过 04-已申报 05-申报通过 06-退单 07-已作废',
+  doc_status    VARCHAR(2)  NOT NULL DEFAULT '01' COMMENT '01-草稿 03-审核通过 05-申报通过 06-退单 07-已作废',
   customs_status VARCHAR(2) NULL DEFAULT '00',
   execute_type  CHAR(1)     NOT NULL DEFAULT '1' COMMENT '1-备案 2-变更 3-作废',
   last_uuid     VARCHAR(64) NULL COMMENT '最近预录入编号',

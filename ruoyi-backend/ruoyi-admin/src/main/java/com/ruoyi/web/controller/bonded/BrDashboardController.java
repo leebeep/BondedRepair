@@ -80,7 +80,6 @@ public class BrDashboardController extends BaseController
             Map<String, Object> f = new HashMap<>();
             f.put("total", 0L);
             f.put("today", 0L);
-            f.put("pendingAudit", 0L);   // 02-待审核
             f.put("pendingDeclare", 0L); // 03-审核通过待申报
             f.put("back", 0L);           // 06-退单
             flow.put(t, f);
@@ -98,7 +97,6 @@ public class BrDashboardController extends BaseController
             long td = toLong(r.get("todayCnt"));
             f.put("total", toLong(f.get("total")) + c);
             f.put("today", toLong(f.get("today")) + td);
-            if ("02".equals(st)) f.put("pendingAudit", c);
             if ("03".equals(st)) f.put("pendingDeclare", c);
             if ("06".equals(st)) f.put("back", c);
         }

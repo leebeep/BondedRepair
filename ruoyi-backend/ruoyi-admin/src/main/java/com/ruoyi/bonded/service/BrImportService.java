@@ -455,7 +455,7 @@ public class BrImportService
     private static final List<String> BUSI_IN = List.of("04", "05", "99");
     private static final List<String> FORM_IN = List.of("01", "02", "03", "05", "99");
     private static final List<String> BUSI_OUT = List.of("03", "04", "05", "99");
-    private static final List<String> FORM_OUT = List.of("03", "04", "05", "06", "99");
+    private static final List<String> FORM_OUT = List.of("03", "04", "99");
     private static final List<String> SOURCE_GI = List.of("g", "i");
     private static final List<String> RETURN_TYPES = List.of("1", "5", "6", "7", "8", "9", "a");
     private static final List<String> MARK_TYPES = List.of("1", "2", "3", "4", "5", "6", "8");

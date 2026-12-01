@@ -24,7 +24,7 @@ public class BrInbound extends BaseEntity
     private String relaCustomsFormNum;
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date inOutTime;
-    /** 01-草稿 02-待审核 03-审核通过 04-已申报 05-申报通过 06-退单 07-已作废 */
+    /** 01-草稿 03-审核通过 05-申报通过 06-退单 07-已作废 */
     private String docStatus;
     private String customsStatus;
     private String executeType;

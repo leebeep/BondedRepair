@@ -8,7 +8,7 @@
         <el-row>
           <el-col :span="12">
             <el-form-item label="出库单号" prop="outboundNo">
-              <el-input v-model="form.outboundNo" placeholder="已自动生成，可修改" />
+              <el-input v-model="form.outboundNo" maxlength="60" placeholder="已自动生成，可修改" />
               <div class="field-tip">新增时默认按 参数设置[br.outbound.no.prefix] 自动生成，可手工修改</div>
             </el-form-item>
           </el-col>
@@ -31,10 +31,10 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12"><el-form-item label="关联申报单证编号"><el-input v-model="form.relaCustomsFormNum" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="关联申报单证编号"><el-input v-model="form.relaCustomsFormNum" maxlength="60" /></el-form-item></el-col>
         </el-row>
         <el-row>
-          <el-col :span="12"><el-form-item label="核扣记录编号"><el-input v-model="form.calculatingRecordNo" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="核扣记录编号"><el-input v-model="form.calculatingRecordNo" maxlength="60" /></el-form-item></el-col>
         </el-row>
         <el-form-item v-if="isBusi05" label="维修服务费行" prop="serviceFeeLine" required>
           <span :class="hasServiceFeeLine ? 'text-success' : 'text-danger'">{{ serviceFeeLineTip }}</span>
@@ -116,7 +116,7 @@
           <el-col :span="12"><el-form-item label="计量单位"><el-input :value="itemUnit(itemForm)" disabled placeholder="自动带出" /></el-form-item></el-col>
           <el-col :span="12"><el-form-item label="规格型号"><el-input :value="itemSpec(itemForm)" disabled placeholder="选择物料后自动带出" /></el-form-item></el-col>
         </el-row>
-        <el-form-item v-if="isBusi99" label="出库说明" prop="busiDesc"><el-input v-model="itemForm.busiDesc" type="textarea" :rows="2" placeholder="业务类型=99 其他时必填" /></el-form-item>
+        <el-form-item v-if="isBusi99" label="出库说明" prop="busiDesc"><el-input v-model="itemForm.busiDesc" type="textarea" :rows="2" maxlength="256" show-word-limit placeholder="业务类型=99 其他时必填" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="itemDialogVisible = false">取 消</el-button>

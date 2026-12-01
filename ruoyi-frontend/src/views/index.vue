@@ -116,7 +116,7 @@ const stockAlert = computed(() => stats.value.stockCards.some(c => isAlert(c.mar
 const declarePending = computed(() => stats.value.declare.pending || 0)
 const todoDocs = computed(() => {
   const f = stats.value.flow
-  return (f.IN?.pendingAudit || 0) + (f.IN?.pendingDeclare || 0) + (f.OUT?.pendingAudit || 0) + (f.OUT?.pendingDeclare || 0)
+  return (f.IN?.pendingDeclare || 0) + (f.OUT?.pendingDeclare || 0)
 })
 const stockCards = computed(() => stats.value.stockCards || [])
 
@@ -144,7 +144,7 @@ const kpis = computed(() => {
   return [
     { key: 'material', icon: 'Document', tone: 'normal', title: '物料清单', value: m.total ?? '-', sub: `待申报 ${byStatus['0'] || 0} · 通过 ${byStatus['2'] || 0}`, path: '/bonded/material' },
     { key: 'workorder', icon: 'Tickets', tone: 'normal', title: '维修工单', value: w.active ?? '-', sub: `累计 ${w.total ?? 0} 单`, path: '/bonded/issue' },
-    { key: 'in', icon: 'Download', tone: 'normal', title: '入库单', value: f.IN?.total ?? '-', sub: `今日 ${f.IN?.today || 0} · 待审 ${f.IN?.pendingAudit || 0}`, path: '/bonded/inbound' },
+    { key: 'in', icon: 'Download', tone: 'normal', title: '入库单', value: f.IN?.total ?? '-', sub: `今日 ${f.IN?.today || 0} · 待申报 ${f.IN?.pendingDeclare || 0}`, path: '/bonded/inbound' },
     { key: 'out', icon: 'Upload', tone: outBack > 0 ? 'risk' : 'normal', title: '出库单', value: f.OUT?.total ?? '-', sub: `今日 ${f.OUT?.today || 0} · 退单 ${f.OUT?.back || 0}`, path: '/bonded/outbound' },
     { key: 'declare', icon: 'Message', tone: declareTone, title: '申报待回执', value: stats.value.declare.pending ?? '-', sub: `异常 ${stats.value.declare.fail || 0}`, path: '/bonded/declare' },
     { key: 'stock', icon: 'DataLine', tone: stockAlert.value ? 'risk' : 'normal', title: '在库总量', value: stockTotal, sub: '六类货物合计', path: '/bonded/stock' }

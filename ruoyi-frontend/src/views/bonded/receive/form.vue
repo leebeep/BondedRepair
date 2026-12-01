@@ -8,7 +8,7 @@
         <el-row>
           <el-col :span="12">
             <el-form-item label="收料单号" prop="receiveNo">
-              <el-input v-model="form.receiveNo" placeholder="已自动生成，可修改" />
+              <el-input v-model="form.receiveNo" maxlength="36" placeholder="已自动生成，可修改" />
               <div class="field-tip">新增时默认按 参数设置[br.receive.no.prefix] 自动生成，可手工修改</div>
             </el-form-item>
           </el-col>

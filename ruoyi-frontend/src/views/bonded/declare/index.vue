@@ -185,7 +185,7 @@
 
 <script setup name="DeclareBoard">
 import { declareBoard, listDeclareLog, getPushSwitch, setPushSwitch, pushPending, queryReceipt, queryStatus, syncBoard as fetchSyncBoard } from '@/api/bonded/biz'
-import { declareBizTypes as bizTypes, declareResultMap, declResultLabel, declResultType, declResultIcon, receiptStatusHelp, fmtTimeShort, fmtTimeFull, enumToFilters, applyFilterChange, packListQuery, exportFileName } from '@/utils/bonded'
+import { declareBizTypes as bizTypes, declareResultMap, declResultLabel, declResultType, declResultIcon, receiptStatusHelp, fmtTimeShort, fmtTimeFull, enumToFilters, applyFilterChange, packListQuery, exportFileName, cstLabel, cstType } from '@/utils/bonded'
 import StatusHelp from '../components/StatusHelp.vue'
 import BrStatusTag from '../components/BrStatusTag.vue'
 import DeclareReceiptDialog from '../components/DeclareReceiptDialog.vue'
@@ -241,23 +241,10 @@ function getQueryStatus() {
   queryStatus().then(r => { queryReady.value = !!r.data }).catch(() => { queryReady.value = false })
 }
 
-// 海关采集状态标签
-const customsMap = {
-  '00': { label: '未同步镜像', type: 'info' },
-  '10': { label: '待采集', type: 'primary' },
-  '20': { label: '已采集', type: 'primary' },
-  '21': { label: '申报中', type: 'primary' },
-  '90': { label: '采集超时', type: 'danger' },
-  '2Y': { label: '通过', type: 'success' },
-  '22': { label: '通过', type: 'success' },
-  '2N': { label: '退单', type: 'danger' },
-  '23': { label: '退单', type: 'danger' },
-  '24': { label: '退单', type: 'danger' },
-  '29': { label: '已作废', type: 'info' }
-}
-const customsOrder = ['00', '10', '20', '21', '90', '2Y', '22', '2N', '24', '29']
-const customsLabel = k => customsMap[k]?.label || k
-const customsType = k => customsMap[k]?.type || 'info'
+// 海关采集状态标签：统一走 utils/bonded 的 customsStatusMap（本页不再自造口径）
+const customsOrder = ['00', '10', '20', '21', '90', '2Y', '22', '23', '2N', '24', '29']
+const customsLabel = cstLabel
+const customsType = cstType
 
 const syncBoard = ref({})
 
