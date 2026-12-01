@@ -1,6 +1,6 @@
 <template>
   <div class="p2">
-    <page-header title="联网看板" description="申报流水与回执采集状态：按单据查看申报记录与回执时间线" />
+    <page-header title="联网看板" description="每张单向海关报到哪一步了：待采集 → 已申报 → 通过／退单，附每步时间" :help="{ intro: '超时标红＝企业那台装客户端的电脑没开机', note: '开机后系统自动继续采集' }" />
     <!-- 自动申报开关 + 补偿操作 -->
     <el-card shadow="never" class="mb16">
       <div class="switch-bar">

@@ -1,6 +1,6 @@
 <template>
   <div class="p2">
-    <page-header title="出库管理" description="出库单：按业务类型出库，保存即登记台账并写入海关镜像库" />
+    <page-header title="出库管理" description="修完的货物离厂：复运出境、销毁、退回境内区外，保存后库存减少并自动向海关申报" :help="{ intro: '出库单要填业务单证编号并关联对应海关单证', note: '需海关回执通过才算生效' }" />
     <el-form :inline="true" :model="queryParams" class="mb8">
       <el-form-item label="出库单号"><el-input v-model="queryParams.outboundNo" placeholder="模糊查询" clearable style="width: 180px" @keyup.enter="handleQuery" /></el-form-item>
       <el-form-item label="业务类型">

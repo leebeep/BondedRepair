@@ -1,6 +1,6 @@
 <template>
   <div class="p2">
-    <page-header title="入库管理" description="保税维修入库清单：保存即登记台账，按开关写入海关镜像库" />
+    <page-header title="入库管理" description="待修货物、维修用料进厂登记：保存后库存增加，并自动向海关申报" :help="{ intro: '入库类型分「待维修货物／维修用料」两种', note: '关闭「联网自动申报」参数时先记账，参数恢复后系统自动补报' }" />
     <el-form :inline="true" :model="queryParams" class="mb8">
       <el-form-item label="入库单号"><el-input v-model="queryParams.inboundNo" placeholder="模糊查询" clearable style="width: 180px" @keyup.enter="handleQuery" /></el-form-item>
       <el-form-item label="入库业务类型">

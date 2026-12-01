@@ -1,6 +1,6 @@
 <template>
   <div class="p2">
-    <page-header title="收料管理" description="收料单：关联维修工单收料，保存即登记台账并写入海关镜像库" />
+    <page-header title="收料管理" description="按工单收回维修结果：修好的货物、没用完退回的料件、换下的坏件和边角料，保存后库存增加并自动向海关申报" :help="{ intro: '收料类型共七种：未使用料件、已维修货物、维修用料件、坏损零部件、边角料、残次品、服务费', note: '服务费行按 0.1 数量自动生成，不用手填' }" />
     <el-form :inline="true" :model="queryParams" class="mb8">
       <el-form-item label="收料单号"><el-input v-model="queryParams.receiveNo" placeholder="模糊查询" clearable style="width: 180px" @keyup.enter="handleQuery" /></el-form-item>
       <el-form-item label="维修工单号"><el-input v-model="queryParams.workNo" placeholder="模糊查询" clearable style="width: 150px" @keyup.enter="handleQuery" /></el-form-item>

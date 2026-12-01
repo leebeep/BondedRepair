@@ -1,6 +1,6 @@
 <template>
   <div class="p2">
-    <page-header title="发料管理" description="发料单：关联维修工单发料，保存即登记台账并写入海关镜像库" />
+    <page-header title="发料管理" description="按工单领用维修用料：把料从仓库发出去修，保存后库存减少并自动向海关申报" :help="{ intro: '发料来源可以是入库单，也可以是上次收料退回的未使用料件', note: '发料数量不能超过该工单的在库余额' }" />
     <el-form :inline="true" :model="queryParams" class="mb8">
       <el-form-item label="发料单号"><el-input v-model="queryParams.issueNo" placeholder="模糊查询" clearable style="width: 180px" @keyup.enter="handleQuery" /></el-form-item>
       <el-form-item label="维修工单号"><el-input v-model="queryParams.workNo" placeholder="模糊查询" clearable style="width: 150px" @keyup.enter="handleQuery" /></el-form-item>

@@ -1,6 +1,6 @@
 <template>
   <div class="p2">
-    <page-header title="物料清单" description="保税物料档案：维护编号属性，申报写入海关镜像库" />
+    <page-header title="物料清单" description="维修用到的料件和货物的档案：编号、HS 编码、计量单位录一次，后面所有单据都从这儿选" :help="{ intro: '保存后自动向海关申报备案', note: '「维修服务费」是系统记账用的虚物料，不用建档也不申报' }" />
     <el-card shadow="never" class="mb8">
       <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="90px">
         <el-form-item label="物料编号" prop="materialCd">

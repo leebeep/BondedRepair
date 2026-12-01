@@ -1,6 +1,6 @@
 <template>
   <div class="p2">
-    <page-header title="维修工单" description="维修工单：关联发料/收料与结案，工单号自动生成" />
+    <page-header title="维修工单" description="一票维修任务的归集号：一批待修货物的多次发料、多次收料都挂在同一个工单下" :help="{ intro: '工单号自动生成，录发料/收料单时没填也会自动建单', note: '结案后不能再挂单；工单本身不报海关，海关看的是发料和收料' }" />
     <el-form :inline="true" :model="queryParams" class="mb8">
       <el-form-item label="工单号"><el-input v-model="queryParams.workNo" placeholder="模糊查询" clearable style="width: 180px" @keyup.enter="handleQuery" /></el-form-item>
       <el-form-item label="状态">

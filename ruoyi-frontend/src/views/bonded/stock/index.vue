@@ -1,6 +1,6 @@
 <template>
   <div class="p2">
-    <page-header title="库存看板" description="按物料汇总的保税结存：企业库存与海关库存对照" />
+    <page-header title="库存看板" description="每种物料还剩多少：企业账面数量和海关已确认数量对照着看" :help="{ intro: '海关已确认只统计海关回执「通过」的入库和出库', note: '两边差额就是还没被海关确认的那部分' }" />
     <el-form :inline="true" label-width="80px">
       <el-form-item label="物料编号"><el-input v-model="queryParams.materialCd" clearable style="width: 140px" @keyup.enter="getList" /></el-form-item>
       <el-form-item label="物料名称"><el-input v-model="queryParams.materialName" clearable style="width: 150px" @keyup.enter="getList" /></el-form-item>
