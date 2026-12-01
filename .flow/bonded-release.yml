@@ -10,9 +10,11 @@
 #   TODO-3  已定案（12-01 实测）：bucket=br-release 建在华南3（广州），endpoint 探测回指 oss-cn-guangzhou
 #
 # ── 说明 ──
-# * 上传用 step: Command + ossutil（语法为官方 Java/Node 构建部署示例已核实的写法）。
-#   Flow 另有原生"OSS 上传"步骤（走服务连接、免 AK 变量），其 with 字段名官方文档页为 JS 渲染
-#   未能核实——如需改用，请在 UI 配好后点「流水线 → 更多 → 转成 YAML 代码」导出核对后再替换本段。
+# * 本版本 Flow 校验器认证：无 JavaBuild/NodeBuild，构建 = SetupJava/SetupNode + Command；
+#   完整合法步骤名枚举见校验器报错（含 OSSUpload/OSSDownload/ArtifactUpload/AddGitTag 等）。
+#   SetupJava/SetupNode 的 with 参数名尚未实测，若校验报错按其点名值修正。
+# * 制品上传暂用 step: Command + ossutil（自证可行）；原生 OSSUpload 步骤存在但 with 字段
+#   未实测，跑通后可在界面配置一次并导出 YAML 替换。
 # * tag 触发：Flow YAML 的 sources.triggerEvents 不含 git tag 事件，故采用「手动运行 + 填 RELEASE_TAG
 #   变量」模式（在 dev 机 git tag && git push --tags 之后到 Flow 点运行）。
 
@@ -62,14 +64,18 @@ stages:
                 git fetch --tags --force
                 git checkout "tags/$RELEASE_TAG"
                 echo "构建 commit: $(git rev-parse HEAD)"
+          setup_java_step:
+            step: SetupJava
+            name: 安装 JDK 17
+            with:
+              version: "17"
           maven_build_step:
-            step: JavaBuild
+            step: Command
             name: Maven 打包
             with:
               run: |
                 set -e
                 cd ruoyi-backend
-                # pom 编译目标 Java 17；若默认 JDK 不符，在界面 JDK 版本选择里切 17 后导出 YAML 固化
                 mvn -B clean package -Dmaven.test.skip=true -Dautoconfig.skip
                 ls -l ruoyi-admin/target/ruoyi-admin.jar
           oss_upload_step:
@@ -103,8 +109,13 @@ stages:
                 set -e
                 git fetch --tags --force
                 git checkout "tags/$RELEASE_TAG"
+          setup_node_step:
+            step: SetupNode
+            name: 安装 Node 20
+            with:
+              version: "20"
           node_build_step:
-            step: NodeBuild
+            step: Command
             name: Vite 生产构建
             with:
               run: |
