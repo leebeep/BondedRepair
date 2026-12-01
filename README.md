@@ -23,12 +23,12 @@
 ├── sql/                      # 业务库脚本：镜像表(5类报文) + 业务表 + 菜单 + 参数 + 组织机构
 ├── ruoyi-backend/            # 后端（Maven 多模块，业务代码在 ruoyi-admin）
 ├── ruoyi-frontend/           # 前端（业务页面在 src/views/bonded）
-└── docs/                     # 业务说明、开发环境搭建、PRD、详细设计、测试报告
+└── docs/                     # 部署手册、升级手册、更新文档、开发铁律、manual（企业 SOP）、archive（历史资料）
 ```
 
 ## 快速开始
 
-本地开发三步：`docker compose up -d` → 按序初始化数据库 → 启动前后端，详见 **[docs/archive/开发环境搭建.md](docs/archive/开发环境搭建.md)**。
+本地开发三步：`docker compose up -d` → 按序初始化数据库 → 启动前后端。
 
 | 用户名 | 密码 | 昵称 | 角色 |
 |---|---|---|---|
@@ -36,15 +36,13 @@
 | manager | admin123 | 仓储经理 | 普通角色（仅维修管理菜单） |
 | entadmin | admin123 | 企业管理员 | 维修管理菜单 + 用户/角色/岗位管理（自助开账号） |
 
-云服务器（阿里云/腾讯云）生产部署：**[docs/manual/运维-部署SOP.md](docs/manual/运维-部署SOP.md)**（含云资源选购参数与单机部署命令），或一键升级脚本 `deploy/deploy.sh`。
+云服务器（阿里云/腾讯云）生产部署：**[docs/部署手册.md](docs/部署手册.md)**（含云资源选购参数与单机部署命令），发版与回滚见 **[docs/升级手册.md](docs/升级手册.md)**，或一键升级脚本 `deploy/deploy.sh`。版本变更见 **[docs/更新文档.md](docs/更新文档.md)**，开工前必读 **[docs/开发铁律.md](docs/开发铁律.md)**。
 
 ## 文档索引
 
 | 文档 | 内容 |
 |---|---|
-| [docs/archive/业务说明.md](docs/archive/业务说明.md) | 业务流程、六类货物标记、单证申报链路与状态机、库存口径、海关联动 |
-| [docs/archive/开发环境搭建.md](docs/archive/开发环境搭建.md) | 本地开发环境：基础设施、数据库初始化、前后端启动、常见问题 |
-| [docs/manual/运维-部署SOP.md](docs/manual/运维-部署SOP.md) | 云服务器生产部署与代运维：选购参数、安全组、Docker、systemd、Nginx、HTTPS、WireGuard、备份升级 |
+| [docs/部署手册.md](docs/部署手册.md) | 云服务器生产部署与代运维：选购参数、安全组、Docker、systemd、Nginx、HTTPS、加密隧道、备份 |
+| [docs/升级手册.md](docs/升级手册.md) | 已上线栈的发版与回滚：升级分类矩阵、增量 SQL、灰度批次、回滚对照 |
+| [docs/archive/海关客户端联调与运维手册.md](docs/archive/海关客户端联调与运维手册.md) | 海关客户端链路与故障排障（归档） |
 | [docs/manual/企业-系统使用SOP.md](docs/manual/企业-系统使用SOP.md) | 企业侧操作教程：跟一票保税维修业务走完八步（备案→入库→工单→发料→收料→出库→回执→库存结清），含开账号准备、每步系统实拍截图与自检点，附参数、导入导出、异常速查 |
-| [docs/prd/保税维修工作台PRD-V1.md](docs/prd/保税维修工作台PRD-V1.md) | 产品需求 |
-| [docs/archive/保税维修工作台详细设计-V1.md](docs/archive/保税维修工作台详细设计-V1.md) | 详细设计 |
