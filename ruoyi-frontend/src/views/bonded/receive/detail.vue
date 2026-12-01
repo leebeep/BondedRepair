@@ -2,7 +2,10 @@
   <div class="app-container" v-loading="loading">
     <el-card shadow="never">
       <template #header>
-        <span>收料单详情</span>
+        <div class="card-header-row">
+          <span class="card-title">收料单详情</span>
+          <el-button link type="primary" icon="Back" @click="cancel">返回列表</el-button>
+        </div>
       </template>
       <el-descriptions :column="2" border>
         <el-descriptions-item label="收料单号">{{ form.receiveNo }}</el-descriptions-item>
@@ -39,9 +42,6 @@
         <el-table-column label="说明" width="140" align="center" show-overflow-tooltip><template #default="s"><span v-if="s.row.returnType === '8'" class="text-muted">系统自动生成，数量 0.1</span></template></el-table-column>
       </el-table>
     </el-card>
-    <el-row justify="end" class="mt16">
-      <el-button @click="cancel">返 回</el-button>
-    </el-row>
     <DeclareReceiptDialog v-model="receiptVisible" biz-table="br_receive" :biz-id="receiptBizId" :biz-no="receiptBizNo" />
   </div>
 </template>
@@ -109,5 +109,4 @@ function cancel() {
 </script>
 
 <style scoped>
-.text-muted { color: #909399; }
 </style>

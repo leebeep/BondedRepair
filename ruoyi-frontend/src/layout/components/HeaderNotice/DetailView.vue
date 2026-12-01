@@ -130,7 +130,7 @@ defineExpose({
   gap: 5px;
   padding: 3px 12px;
   border-radius: 2px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -139,20 +139,20 @@ defineExpose({
 
 .type-notify {
   background: var(--notice-tag-notify-bg, #fff8e6);
-  color: var(--notice-tag-notify-color, #b7791f);
-  border-left: 3px solid #d97706;
+  color: var(--notice-tag-notify-color, var(--br-tag-text-warning));
+  border-left: 3px solid var(--el-color-warning);
 }
 
 .type-announce {
   background: var(--notice-tag-announce-bg, #e8f5e9);
-  color: var(--notice-tag-announce-color, #276749);
-  border-left: 3px solid #38a169;
+  color: var(--notice-tag-announce-color, var(--br-tag-text-success));
+  border-left: 3px solid var(--el-color-success);
 }
 
 .notice-title {
   font-size: 22px;
   font-weight: 700;
-  color: var(--notice-title-color, #1a202c);
+  color: var(--notice-title-color, var(--br-text));
   line-height: 1.45;
   margin: 0 0 16px;
   letter-spacing: -0.2px;
@@ -174,12 +174,12 @@ defineExpose({
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  color: var(--notice-meta-color, #718096);
+  color: var(--notice-meta-color, var(--br-muted));
 }
 
 .meta-item .el-icon {
   font-size: 12px;
-  color: var(--notice-meta-icon-color, #a0aec0);
+  color: var(--notice-meta-icon-color, var(--el-text-color-secondary));
 }
 
 .status-dot {
@@ -190,8 +190,8 @@ defineExpose({
   margin-right: 4px;
 }
 
-.status-ok  { background: #38a169; }
-.status-off { background: #e53e3e; }
+.status-ok  { background: var(--el-color-success); }
+.status-off { background: var(--el-color-danger); }
 
 .notice-divider {
   display: flex;
@@ -205,18 +205,18 @@ defineExpose({
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--notice-divider-gradient, linear-gradient(to right, transparent, #dee2e6, transparent));
+  background: var(--notice-divider-gradient, linear-gradient(to right, transparent, var(--br-border), transparent));
 }
 
 .notice-divider-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--notice-divider-dot-color, #cbd5e0);
+  background: var(--notice-divider-dot-color, var(--br-border));
 }
 
 .notice-body {
-  background: var(--notice-body-bg, #fff);
+  background: var(--notice-body-bg, var(--br-card));
   border-radius: 6px;
   padding: 28px 32px;
   box-shadow: var(--notice-body-shadow, 0 1px 4px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.04));
@@ -226,7 +226,7 @@ defineExpose({
 .notice-content {
   font-size: 14px;
   line-height: 1.85;
-  color: var(--notice-content-color, #2d3748);
+  color: var(--notice-content-color, var(--br-text));
   word-break: break-word;
 }
 
@@ -236,7 +236,7 @@ defineExpose({
 .notice-content :deep(h2),
 .notice-content :deep(h3) {
   font-weight: 700;
-  color: var(--notice-title-color, #1a202c);
+  color: var(--notice-title-color, var(--br-text));
   margin: 1.4em 0 0.6em;
 }
 
@@ -245,10 +245,10 @@ defineExpose({
 .notice-content :deep(h3) { font-size: 14px; }
 
 .notice-content :deep(a) {
-  color: #3182ce;
+  color: var(--el-color-primary);
   text-decoration: underline;
 }
-.notice-content :deep(a:hover) { color: #2b6cb0; }
+.notice-content :deep(a:hover) { color: var(--el-color-primary-dark-2); }
 
 .notice-content :deep(img) {
   max-width: 100%;
@@ -264,11 +264,11 @@ defineExpose({
 .notice-content :deep(li) { margin-bottom: 4px; }
 
 .notice-content :deep(blockquote) {
-  border-left: 3px solid var(--notice-blockquote-border, #cbd5e0);
+  border-left: 3px solid var(--notice-blockquote-border, var(--br-border));
   margin: 1em 0;
   padding: 6px 16px;
-  color: var(--notice-meta-color, #718096);
-  background: var(--notice-blockquote-bg, #f7fafc);
+  color: var(--notice-meta-color, var(--br-muted));
+  background: var(--notice-blockquote-bg, var(--br-hover));
 }
 
 .notice-content :deep(table) {
@@ -279,18 +279,18 @@ defineExpose({
 }
 .notice-content :deep(table th),
 .notice-content :deep(table td) {
-  border: 1px solid var(--notice-table-border, #e2e8f0);
+  border: 1px solid var(--notice-table-border, var(--br-border));
   padding: 7px 12px;
 }
 .notice-content :deep(table th) {
-  background: var(--notice-table-header-bg, #f7fafc);
+  background: var(--notice-table-header-bg, var(--br-hover));
   font-weight: 600;
 }
 
 .notice-empty {
   text-align: center;
   padding: 40px 0;
-  color: var(--notice-meta-icon-color, #a0aec0);
+  color: var(--notice-meta-icon-color, var(--el-text-color-secondary));
   font-size: 13px;
 }
 .notice-empty .el-icon {
@@ -312,14 +312,14 @@ defineExpose({
   .el-drawer__header {
     margin-bottom: 0;
     padding: 16px 20px;
-    border-bottom: 1px solid var(--notice-border-color, #ebeef5);
+    border-bottom: 1px solid var(--notice-border-color, var(--br-border));
     font-size: 16px;
     font-weight: 600;
-    color: var(--notice-title-color, #303133);
+    color: var(--notice-title-color, var(--br-text));
   }
 
   .el-drawer__body {
-    background: var(--notice-drawer-body-bg, #f5f6f8);
+    background: var(--notice-drawer-body-bg, var(--br-bg));
     padding: 0;
   }
 }

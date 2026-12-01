@@ -19,10 +19,11 @@ const props = defineProps({
 const tipRef = ref(null)
 const openTip = () => tipRef.value?.onOpen()
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-// 徽标配色取 element-plus 语义色变量，与 el-tag 的 type 色一致
+// 徽标配色与全站 light tag 同源（R5）：文字用加深档令牌（暗色自动回落 EP 基色），
+// 底色/边框仍是 *-light-9 / *-light-7，与列表 el-tag 视觉完全一致
 const badgeStyle = t => {
   const v = { primary: 'primary', success: 'success', warning: 'warning', danger: 'danger', info: 'info' }[t] || 'info'
-  return `color:var(--el-color-${v});background:var(--el-color-${v}-light-9);border:1px solid var(--el-color-${v}-light-7)`
+  return `color:var(--br-tag-text-${v});background:var(--el-color-${v}-light-9);border:1px solid var(--el-color-${v}-light-7)`
 }
 const html = computed(() => {
   const h = props.help
@@ -60,11 +61,11 @@ const html = computed(() => {
   height: 15px;
   /* 表头底色是 --br-hover(#f1f5f9)，用 --br-border(#e8ecf1) 画环几乎看不见，取 muted 的 45% */
   border: 1px solid rgba(92, 107, 128, .45);
-  border-color: color-mix(in srgb, var(--br-muted, #5c6b80) 45%, transparent);
+  border-color: color-mix(in srgb, var(--br-muted, #5c6b80) 45%, transparent); /* stylelint-disable-line color-no-hex -- var 回退值 */
   border-radius: 50%;
   background: transparent;
-  color: var(--br-muted, #5c6b80);
-  font-size: 11px;
+  color: var(--br-muted, #5c6b80); /* stylelint-disable-line color-no-hex -- var 回退值 */
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   cursor: help;
@@ -79,12 +80,12 @@ const html = computed(() => {
 }
 .status-help:hover,
 .status-help:focus-visible {
-  border-color: var(--el-color-primary);
-  color: var(--el-color-primary);
+  border-color: var(--br-primary-text);
+  color: var(--br-primary-text);
   background: var(--el-color-primary-light-9);
 }
 .status-help:focus-visible {
-  outline: 2px solid var(--el-color-primary);
+  outline: 2px solid var(--br-primary-text);
   outline-offset: 1px;
 }
 </style>

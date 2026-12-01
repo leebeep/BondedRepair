@@ -94,3 +94,8 @@
 .el-dropdown .el-dropdown-link{
   color: var(--el-color-primary) !important;
 }
+
+/* 暗色下主色作文字用提亮档（R1），与上面同特异性对抗覆盖 */
+html.dark .el-dropdown .el-dropdown-link{
+  color: var(--br-primary-text) !important;
+}

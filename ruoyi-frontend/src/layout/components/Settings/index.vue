@@ -132,7 +132,7 @@ const theme = ref(settingsStore.theme)
 const sideTheme = ref(settingsStore.sideTheme)
 const tagsViewPersist = ref(settingsStore.tagsViewPersist)
 const storeSettings = computed(() => settingsStore)
-const predefineColors = ref(["#409EFF", "#ff4500", "#ff8c00", "#ffd700", "#90ee90", "#00ced1", "#1e90ff", "#c71585"])
+const predefineColors = ref(["#2563EB", "#0369A1", "#0F766E", "#4F46E5"])
 
 /** 是否需要dynamicTitle */
 function dynamicTitleChange() {
@@ -302,7 +302,7 @@ defineExpose({
     }
     b:last-child {
       width: 30%;
-      background: #1b2a47;
+      background: #1e3a5f;
       position: absolute;
       height: 100%;
       top: 0;
@@ -314,11 +314,11 @@ defineExpose({
       border-radius: 4px 4px 0 0;
       display: block;
       height: 30%;
-      background: #1b2a47;
+      background: #1e3a5f;
     }
     b:last-child {
       width: 30%;
-      background: #1b2a47;
+      background: #1e3a5f;
       position: absolute;
       height: 70%;
       border-radius: 0 0 0 4px;
@@ -328,7 +328,7 @@ defineExpose({
     b:first-child {
       display: block;
       height: 30%;
-      background: #1b2a47;
+      background: #1e3a5f;
       border-radius: 4px 4px 0 0;
     }
   }

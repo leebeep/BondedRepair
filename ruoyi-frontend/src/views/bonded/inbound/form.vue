@@ -2,7 +2,7 @@
   <div class="app-container">
     <el-card shadow="never">
       <template #header>
-        <div class="card-header-row"><span>{{ title }}</span><el-button link type="primary" icon="Back" @click="cancel">返回列表</el-button></div>
+        <div class="card-header-row"><span class="card-title">{{ title }}</span><el-button link type="primary" icon="Back" @click="cancel">返回列表</el-button></div>
       </template>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="150px">
         <el-row>
@@ -314,6 +314,6 @@ function cancel() {
 .form-footer {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--br-border);
 }
 </style>

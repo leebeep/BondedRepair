@@ -2,7 +2,10 @@
   <div class="app-container" v-loading="loading">
     <el-card shadow="never">
       <template #header>
-        <span>出库单详情</span>
+        <div class="card-header-row">
+          <span class="card-title">出库单详情</span>
+          <el-button link type="primary" icon="Back" @click="cancel">返回列表</el-button>
+        </div>
       </template>
       <el-descriptions :column="2" border>
         <el-descriptions-item label="出库单号">{{ form.outboundNo }}</el-descriptions-item>
@@ -50,9 +53,6 @@
         <el-table-column label="出库说明" prop="busiDesc" width="140" show-overflow-tooltip align="center"/>
       </el-table>
     </el-card>
-    <el-row justify="end" class="mt16">
-      <el-button @click="cancel">返 回</el-button>
-    </el-row>
     <DeclareReceiptDialog v-model="receiptVisible" biz-table="br_outbound" :biz-id="receiptBizId" :biz-no="receiptBizNo" />
   </div>
 </template>

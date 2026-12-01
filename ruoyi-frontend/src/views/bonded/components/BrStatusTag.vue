@@ -3,7 +3,7 @@
     :type="meta.type"
     :icon="meta.icon"
     :size="size"
-    :class="{ 'cst-stale': stale }"
+    :class="['br-status-tag', { 'cst-stale': stale }]"
     :style="clickable ? 'cursor:pointer' : ''"
     :role="clickable ? 'button' : null"
     :tabindex="clickable ? 0 : null"

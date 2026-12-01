@@ -32,7 +32,7 @@
             <tbody>
               <tr><td class="lg-key"><span class="lg-tag info">未同步镜像</span></td><td class="lg-val">尚未写入镜像库</td></tr>
               <tr><td class="lg-key"><span class="lg-tag primary">已同步镜像</span></td><td class="lg-val">等客户端采集；超时标红提醒打开客户端</td></tr>
-              <tr><td class="lg-key"><span class="lg-tag cyan">已同步海关</span></td><td class="lg-val">海关已受理，可主动查询</td></tr>
+              <tr><td class="lg-key"><span class="lg-tag primary">已同步海关</span></td><td class="lg-val">海关已受理，可主动查询</td></tr>
               <tr><td class="lg-key"><span class="lg-tag danger">采集超时</span></td><td class="lg-val">历史遗留状态，收到回执后自动归位</td></tr>
             </tbody>
           </table>
@@ -41,7 +41,7 @@
           <div class="legend-caption cst">海关侧</div>
           <table>
             <tbody>
-              <tr><td class="lg-key"><span class="lg-tag warn">海关处理中</span></td><td class="lg-val">收到处理中回执，等最终结果，可主动查询</td></tr>
+              <tr><td class="lg-key"><span class="lg-tag primary">海关处理中</span></td><td class="lg-val">收到处理中回执，等最终结果，可主动查询</td></tr>
               <tr><td class="lg-key"><span class="lg-tag success">入库成功/审核通过</span></td><td class="lg-val">海关终态成功</td></tr>
               <tr><td class="lg-key"><span class="lg-tag danger">入库失败/退单</span></td><td class="lg-val">查看回执消息，改单后变更重报</td></tr>
               <tr><td class="lg-key"><span class="lg-tag warn">海关转人工</span></td><td class="lg-val">等海关人工审核结果</td></tr>
@@ -54,7 +54,6 @@
           <table>
             <tbody>
               <tr><td class="lg-key"><span class="lg-tag stale">已同步镜像·超时</span></td><td class="lg-val">打开客户端采集 → 仍无回执联系运维</td></tr>
-              <tr><td class="lg-key"><span class="lg-tag cyan">已受理/处理中超30分钟</span></td><td class="lg-val">点【主动查询】（当日每单≤10次）→ 仍无联系运维</td></tr>
               <tr><td class="lg-key"><span class="lg-tag danger">入库失败 / 退单</span></td><td class="lg-val">查看回执错误信息 → 修改单据 → 变更重报</td></tr>
             </tbody>
           </table>
@@ -246,7 +245,7 @@ const customsMap = {
   '00': { label: '未同步镜像', type: 'info' },
   '10': { label: '待采集', type: 'primary' },
   '20': { label: '已采集', type: 'primary' },
-  '21': { label: '申报中', type: 'warning' },
+  '21': { label: '申报中', type: 'primary' },
   '90': { label: '采集超时', type: 'danger' },
   '2Y': { label: '通过', type: 'success' },
   '22': { label: '通过', type: 'success' },
@@ -366,16 +365,17 @@ setInterval(() => { getBoard(); getSyncBoard(); getQueryStatus() }, 60000)
 .board-line.clickable:hover { background: var(--el-fill-color-light); }
 .board-cnt { font-weight: bold; font-size: 15px; }
 .board-empty { color: var(--el-text-color-secondary); font-size: 13px; }
-.flow-tag { float: right; font-size: 11px; color: var(--el-text-color-secondary); font-weight: normal; }
-.flow-tag.sync { color: var(--el-color-primary); }
+.flow-tag { float: right; font-size: 12px; color: var(--el-text-color-secondary); font-weight: normal; }
+.flow-tag.sync { color: var(--br-primary-text); }
 .flow-tag.rcv { color: var(--el-color-success); margin-left: 8px; }
 
-/* 图例弹窗：三组分栏小表格，固定两列（状态 | 说明），行底线分隔；窄屏自动换行堆叠 */
+/* 图例弹窗：三组分栏小表格，固定两列（状态 | 说明），行底线分隔；窄屏自动换行堆叠。
+   徽标色与全站 light tag 同源（--br-tag-text-* 加深档），图例与列表实际标签永远一致（R7） */
 .legend-tables { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .legend-table { flex: 1 1 300px; min-width: 0; }
 .legend-caption { font-size: 13px; font-weight: 600; padding-left: 8px; border-left: 3px solid; margin-bottom: 4px; }
 .legend-caption.sync { color: var(--el-color-primary); border-color: var(--el-color-primary); }
-.legend-caption.cst { color: #0891b2; border-color: #0891b2; }
+.legend-caption.cst { color: var(--br-text); border-color: var(--br-text); }
 .legend-caption.danger { color: var(--el-color-danger); border-color: var(--el-color-danger); }
 .legend-table table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.5; }
 .legend-table td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--el-border-color-lighter); vertical-align: middle; }
@@ -383,11 +383,10 @@ setInterval(() => { getBoard(); getSyncBoard(); getQueryStatus() }, 60000)
 .lg-key { width: 130px; white-space: nowrap; }
 .lg-val { color: var(--el-text-color-secondary); }
 .lg-tag { display: inline-flex; padding: 1px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; }
-.lg-tag.info { color: var(--el-text-color-secondary); background: var(--el-fill-color-light); }
-.lg-tag.primary { color: var(--el-color-primary); background: var(--el-color-primary-light-9); }
-.lg-tag.cyan { color: #0891b2; background: rgba(8, 145, 178, 0.08); }
-.lg-tag.warn { color: var(--el-color-warning); background: var(--el-color-warning-light-9); }
-.lg-tag.success { color: var(--el-color-success); background: var(--el-color-success-light-9); }
-.lg-tag.danger { color: var(--el-color-danger); background: var(--el-color-danger-light-9); }
-.lg-tag.stale { color: var(--el-color-danger); background: var(--el-color-danger-light-9); border: 1px dashed var(--el-color-danger); }
+.lg-tag.info { color: var(--br-tag-text-info); background: var(--el-fill-color-light); }
+.lg-tag.primary { color: var(--br-tag-text-primary); background: var(--el-color-primary-light-9); }
+.lg-tag.warn { color: var(--br-tag-text-warning); background: var(--el-color-warning-light-9); }
+.lg-tag.success { color: var(--br-tag-text-success); background: var(--el-color-success-light-9); }
+.lg-tag.danger { color: var(--br-tag-text-danger); background: var(--el-color-danger-light-9); }
+.lg-tag.stale { color: var(--br-tag-text-danger); background: var(--el-color-danger-light-9); border: 1px dashed var(--el-color-danger); }
 </style>

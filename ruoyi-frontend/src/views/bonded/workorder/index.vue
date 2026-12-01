@@ -135,5 +135,5 @@ getList()
 </script>
 
 <style scoped>
-.field-tip { width: 100%; font-size: 12px; line-height: 1.4; color: #909399; }
+.field-tip { width: 100%; font-size: 12px; line-height: 1.4; color: var(--br-muted); }
 </style>

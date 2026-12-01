@@ -1,7 +1,12 @@
 <template>
   <div class="app-container" v-loading="loading">
     <el-card shadow="never">
-      <template #header><span>物料库存详情</span></template>
+      <template #header>
+        <div class="card-header-row">
+          <span class="card-title">物料库存详情</span>
+          <el-button link type="primary" icon="Back" @click="cancel">返回列表</el-button>
+        </div>
+      </template>
       <el-descriptions :column="2" border>
         <el-descriptions-item label="物料编号">{{ stock.materialCd }}</el-descriptions-item>
         <el-descriptions-item label="版本号">{{ stock.version }}</el-descriptions-item>
@@ -58,9 +63,6 @@
       <pagination v-show="total > 0" :total="total" v-model:page="listQuery.pageNum" v-model:limit="listQuery.pageSize" @pagination="getList" />
     </el-card>
 
-    <el-row justify="end" class="mt16">
-      <el-button @click="cancel">返 回</el-button>
-    </el-row>
   </div>
 </template>
 
@@ -118,7 +120,7 @@ getList()
 
 <style scoped>
 .head-row { display: flex; align-items: center; justify-content: space-between; }
-.stock-qty { font-size: 15px; font-weight: bold; color: #e6a23c; }
-.qty-plus { color: #67c23a; font-weight: 600; }
-.qty-minus { color: #f56c6c; font-weight: 600; }
+.stock-qty { font-size: 15px; font-weight: bold; color: var(--br-tag-text-warning); }
+.qty-plus { color: var(--br-tag-text-success); font-weight: 600; }
+.qty-minus { color: var(--br-tag-text-danger); font-weight: 600; }
 </style>

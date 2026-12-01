@@ -2,7 +2,10 @@
   <div class="app-container" v-loading="loading">
     <el-card shadow="never">
       <template #header>
-        <span>物料清单详情</span>
+        <div class="card-header-row">
+          <span class="card-title">物料清单详情</span>
+          <el-button link type="primary" icon="Back" @click="cancel">返回列表</el-button>
+        </div>
       </template>
       <el-descriptions :column="2" border>
         <el-descriptions-item label="物料编号">{{ form.materialCd }}</el-descriptions-item>
@@ -32,9 +35,6 @@
         <el-descriptions-item label="备注" :span="2">{{ form.remark }}</el-descriptions-item>
       </el-descriptions>
     </el-card>
-    <el-row justify="end" class="mt16">
-      <el-button @click="cancel">返 回</el-button>
-    </el-row>
   </div>
 </template>
 

@@ -321,8 +321,8 @@ watch(searchPool, (list) => {
       }
 
       .menu-path {
-        color: #ccc;
-        font-size: 10px;
+        color: var(--br-muted);
+        font-size: 12px;
       }
     }
   }
@@ -384,11 +384,11 @@ watch(searchPool, (list) => {
     min-width: 20px;
     height: 20px;
     padding: 0 5px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--br-border);
     border-radius: 4px;
-    background: #f7f7f7;
-    color: #555;
-    font-size: 11px;
+    background: var(--br-hover);
+    color: var(--br-text);
+    font-size: 12px;
     font-family: inherit;
     line-height: 1;
     box-shadow: 0 1px 0 #ccc;

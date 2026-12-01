@@ -18,7 +18,7 @@ export const customsStatusMap = {
   '10': { label: '已同步镜像', type: 'primary', desc: '已写镜像库，等客户端采集；超时（默认2小时）列表标红，提醒打开客户端' },
   '20': { label: '已同步海关', type: 'primary', desc: '客户端已推送，海关已受理，等审核回执；长时间无结果可主动查询' },
   '90': { label: '采集超时', type: 'danger', desc: '历史遗留状态，收到回执后会自动归位' },
-  '21': { label: '海关处理中', type: 'warning', desc: '收到海关处理中回执，等待最终结果，可主动查询' },
+  '21': { label: '海关处理中', type: 'primary', desc: '收到海关处理中回执，等待最终结果，可主动查询' },
   '2Y': { label: '海关入库成功', type: 'success', desc: '申报数据已进入海关系统' },
   '2N': { label: '海关入库失败', type: 'danger', desc: '海关退回：查看回执消息，改单后变更重报' },
   '22': { label: '海关审核通过', type: 'success', desc: '海关审核通过（终态）' },
@@ -37,7 +37,7 @@ export const customsStatusHelp = {
     { code: '00', label: '未同步镜像', type: 'info', desc: '尚未写入镜像库' },
     { code: '10', label: '已同步镜像', type: 'primary', desc: '已写镜像库等客户端采集；超时（默认2小时）列表标红，提醒打开客户端' },
     { code: '20', label: '已同步海关', type: 'primary', desc: '客户端已采集推送，海关已受理（预录入编号已回写），等审核回执；长时间无结果可主动查询' },
-    { code: '21', label: '海关处理中', type: 'warning', desc: '收到海关处理中回执，等待最终结果，可主动查询' },
+    { code: '21', label: '海关处理中', type: 'primary', desc: '收到海关处理中回执，等待最终结果，可主动查询' },
     { code: '2Y', label: '海关入库成功', type: 'success', desc: '申报数据已进入海关系统' },
     { code: '2N', label: '海关入库失败', type: 'danger', desc: '海关退回：查看回执消息，改单后变更重报' },
     { code: '22', label: '海关审核通过', type: 'success', desc: '海关审核通过（终态）' },
@@ -122,14 +122,14 @@ export function docStatusLabel(status, customsStatus) {
   return docStatusMap[status]?.label || status || '-'
 }
 export function docStatusType(status, customsStatus) {
-  if (status === '03' && declaringCustomsStatus.includes(customsStatus)) return 'warning'
+  if (status === '03' && declaringCustomsStatus.includes(customsStatus)) return 'primary'
   return docStatusMap[status]?.type || 'info'
 }
 
 // 物料备案状态（declare_status）：我方备案申报流程，决定物料能否修改/重报
 export const declareStatusMap = {
   '0': { label: '未申报', type: 'info', icon: 'EditPen', desc: '新增默认；作废完成的物料也回到此状态，可重新备案（历史见申报日志）' },
-  '1': { label: '已申报', type: 'warning', icon: 'Clock', desc: '已写镜像库等回执，此时海关状态必为 10 已同步镜像 / 20 已同步海关 / 21 海关处理中 之一' },
+  '1': { label: '已申报', type: 'primary', icon: 'Clock', desc: '已写镜像库等回执，此时海关状态必为 10 已同步镜像 / 20 已同步海关 / 21 海关处理中 之一' },
   '2': { label: '通过', type: 'success', icon: 'CircleCheckFilled', desc: '海关备案通过：物料锁定，只能变更/作废' },
   '3': { label: '退单', type: 'danger', icon: 'CircleCloseFilled', desc: '海关退单：修正后可重新备案' }
 }
@@ -141,7 +141,7 @@ export const declareStatusHelp = {
   intro: '物料备案的申报进度，决定物料当前是否允许修改、变更或重新申报。',
   items: [
     { code: '0', label: '未申报', type: 'info', desc: '新增默认；作废完成的物料也回到此状态，可重新备案（历史见申报日志）' },
-    { code: '1', label: '已申报', type: 'warning', desc: '已写镜像库等回执，此时海关状态必为 10/20/21 之一' },
+    { code: '1', label: '已申报', type: 'primary', desc: '已写镜像库等回执，此时海关状态必为 10/20/21 之一' },
     { code: '2', label: '通过', type: 'success', desc: '海关备案通过：物料锁定，只能变更/作废' },
     { code: '3', label: '退单', type: 'danger', desc: '海关退单：修正后可重新备案' }
   ],
@@ -166,7 +166,7 @@ export const woStatusMap = {
   '02': { label: '02 维修中', type: 'primary', desc: '维修进行中，发料/收回持续流转' },
   '03': { label: '03 已收齐', type: 'success', desc: '发出料件已全部收回，待出清' },
   '04': { label: '04 已出清', type: 'warning', desc: '料件成品已出清（复运出境/销毁等），可执行结案' },
-  '05': { label: '05 已结案', type: 'danger', desc: '结案归档终态，不可再编辑' }
+  '05': { label: '05 已结案', type: 'success', desc: '结案归档终态，不可再编辑' }
 }
 // 列头帮助文案（维修工单状态列问号图标 hover）
 export const orderStatusHelp = {
@@ -176,7 +176,7 @@ export const orderStatusHelp = {
     { code: '02', label: '维修中', type: 'primary', desc: '维修进行中，发料/收回持续流转' },
     { code: '03', label: '已收齐', type: 'success', desc: '发出料件已全部收回，待出清' },
     { code: '04', label: '已出清', type: 'warning', desc: '料件成品已出清（复运出境/销毁等），可执行结案' },
-    { code: '05', label: '已结案', type: 'danger', desc: '结案归档终态，不可再编辑' }
+    { code: '05', label: '已结案', type: 'success', desc: '结案归档终态，不可再编辑' }
   ],
   note: '「结案」需在 04 已出清 后执行；删除仅限 01 立项。'
 }

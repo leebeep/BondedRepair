@@ -2,7 +2,7 @@
   <div class="app-container">
     <el-card shadow="never">
       <template #header>
-        <div class="card-header-row"><span>{{ title }}</span><el-button link type="primary" icon="Back" @click="cancel">返回列表</el-button></div>
+        <div class="card-header-row"><span class="card-title">{{ title }}</span><el-button link type="primary" icon="Back" @click="cancel">返回列表</el-button></div>
       </template>
       <el-form ref="materialRef" :model="form" :rules="rules" label-width="120px">
         <el-divider content-position="left">基础信息</el-divider>

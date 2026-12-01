@@ -136,13 +136,18 @@ const kpis = computed(() => {
   const w = stats.value.workOrder || {}
   const f = stats.value.flow
   const stockTotal = (stats.value.stockCards || []).reduce((s, c) => s + Number(c.balance || 0), 0)
+  // KPI 配色（R11 方案甲，2026-12-01 定案）：图标块默认统一主色，颜色只在数值需要关注时出现——
+  // 待回执 >0 转 warning；异常 / 退单 / 库存差异转 danger。颜色重新变成信号，六卡不再像彩虹
+  const declareFail = Number(stats.value.declare.fail || 0)
+  const declareTone = declareFail > 0 ? 'risk' : (declarePending.value > 0 ? 'attention' : 'normal')
+  const outBack = Number(f.OUT?.back || 0)
   return [
-    { key: 'material', icon: 'Document', tone: 'blue', title: '物料清单', value: m.total ?? '-', sub: `待申报 ${byStatus['0'] || 0} · 通过 ${byStatus['2'] || 0}`, path: '/bonded/material' },
-    { key: 'workorder', icon: 'Tickets', tone: 'cyan', title: '维修工单', value: w.active ?? '-', sub: `累计 ${w.total ?? 0} 单`, path: '/bonded/issue' },
-    { key: 'in', icon: 'Download', tone: 'green', title: '入库单', value: f.IN?.total ?? '-', sub: `今日 ${f.IN?.today || 0} · 待审 ${f.IN?.pendingAudit || 0}`, path: '/bonded/inbound' },
-    { key: 'out', icon: 'Upload', tone: 'orange', title: '出库单', value: f.OUT?.total ?? '-', sub: `今日 ${f.OUT?.today || 0} · 退单 ${f.OUT?.back || 0}`, path: '/bonded/outbound' },
-    { key: 'declare', icon: 'Message', tone: 'deep', title: '申报待回执', value: stats.value.declare.pending ?? '-', sub: `异常 ${stats.value.declare.fail || 0}`, path: '/bonded/declare' },
-    { key: 'stock', icon: 'DataLine', tone: 'red', title: '在库总量', value: stockTotal, sub: '六类货物合计', path: '/bonded/stock' }
+    { key: 'material', icon: 'Document', tone: 'normal', title: '物料清单', value: m.total ?? '-', sub: `待申报 ${byStatus['0'] || 0} · 通过 ${byStatus['2'] || 0}`, path: '/bonded/material' },
+    { key: 'workorder', icon: 'Tickets', tone: 'normal', title: '维修工单', value: w.active ?? '-', sub: `累计 ${w.total ?? 0} 单`, path: '/bonded/issue' },
+    { key: 'in', icon: 'Download', tone: 'normal', title: '入库单', value: f.IN?.total ?? '-', sub: `今日 ${f.IN?.today || 0} · 待审 ${f.IN?.pendingAudit || 0}`, path: '/bonded/inbound' },
+    { key: 'out', icon: 'Upload', tone: outBack > 0 ? 'risk' : 'normal', title: '出库单', value: f.OUT?.total ?? '-', sub: `今日 ${f.OUT?.today || 0} · 退单 ${f.OUT?.back || 0}`, path: '/bonded/outbound' },
+    { key: 'declare', icon: 'Message', tone: declareTone, title: '申报待回执', value: stats.value.declare.pending ?? '-', sub: `异常 ${stats.value.declare.fail || 0}`, path: '/bonded/declare' },
+    { key: 'stock', icon: 'DataLine', tone: stockAlert.value ? 'risk' : 'normal', title: '在库总量', value: stockTotal, sub: '六类货物合计', path: '/bonded/stock' }
   ]
 })
 
@@ -168,7 +173,7 @@ function go(path) { router.push(path) }
 const CHART_PALETTE = {
   light: {
     series: ['#2563eb', '#d97706'],            // 蓝 / 琥珀(与 KPI 强调色同语义)
-    text: '#64748b',                            // = var(--br-muted) 明
+    text: '#5c6b80',                            // = var(--br-muted) 明（P11 收深后取值，镜像需同步）
     axisLine: '#e2e8f0',
     splitLine: '#e2e8f0',
     tooltipBg: '#ffffff',                       // = var(--br-card) 明
@@ -210,10 +215,10 @@ function renderChart() {
       borderColor: th.tooltipBorder,
       textStyle: { color: th.tooltipText, fontSize: 12 }
     },
-    legend: { data: ['入库', '出库'], right: 0, textStyle: { color: th.text } },
-    grid: { left: 8, right: 8, top: 36, bottom: 0, containLabel: true },
+    legend: { data: ['入库', '出库'], right: 8, textStyle: { color: th.text } },
+    grid: { left: 8, right: 24, top: 36, bottom: 0, containLabel: true },
     xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: th.axisLine } }, axisLabel: { color: th.text } },
-    yAxis: { type: 'value', axisLabel: { color: th.text }, splitLine: { lineStyle: { color: th.splitLine } } },
+    yAxis: { type: 'value', minInterval: 1, axisLabel: { color: th.text }, splitLine: { lineStyle: { color: th.splitLine } } },
     series: [
       { name: '入库', type: 'bar', barMaxWidth: 18, itemStyle: { color: th.series[0], borderRadius: [4, 4, 0, 0] }, data: inQty },
       { name: '出库', type: 'line', smooth: true, symbolSize: 6, itemStyle: { color: th.series[1] }, lineStyle: { width: 2, color: th.series[1] }, data: outQty }
@@ -245,7 +250,7 @@ onBeforeUnmount(() => { chart && chart.dispose(); chart = null })
   min-height: calc(100vh - 84px);
 }
 
-/* 欢迎横幅 */
+/* 欢迎横幅：填充主色渐变（--br-primary 明暗同值，暗色不再被提亮档污染） */
 .hero {
   display: flex;
   justify-content: space-between;
@@ -255,15 +260,17 @@ onBeforeUnmount(() => { chart && chart.dispose(); chart = null })
   padding: var(--br-space-4) var(--br-space-5);
   margin-bottom: var(--br-space-3);
   border-radius: var(--br-radius-xl);
-  background: linear-gradient(120deg, var(--el-color-primary-dark-2) 0%, var(--el-color-primary) 100%);
-  color: #fff;
+  /* 品牌定案(12-01)：主色实底渐变降为浅蓝底，视觉重心让给 KPI；暗色下 light-9 自动变深块 */
+  background: var(--el-color-primary-light-9);
+  border: 1px solid var(--el-color-primary-light-8);
+  color: var(--br-text);
 }
-.hero h2 { margin: 0 0 var(--br-space-1); font-size: 20px; font-weight: 700; }
-.hero p { margin: 0; opacity: .85; font-size: 13px; }
+.hero h2 { margin: 0 0 var(--br-space-1); font-size: 18px; font-weight: 700; color: var(--br-tag-text-primary); }
+.hero p { margin: 0; font-size: 13px; color: var(--br-muted); }
 .hero-brief { display: flex; gap: var(--br-space-6); }
 .hero-item { text-align: center; cursor: default; }
-.hero-num { font-size: 24px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.hero-label { font-size: 12px; opacity: .8; margin-top: 2px; }
+.hero-num { font-size: 24px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--br-text); }
+.hero-label { font-size: 12px; margin-top: 2px; color: var(--br-muted); }
 
 /* 指标卡片:层级 = 数值(主) > 标题(次) > 说明(弱);强调色全部走 EP 语义变量,暗黑自动适配 */
 .kpi-row { margin-bottom: var(--br-space-3); }
@@ -289,12 +296,11 @@ onBeforeUnmount(() => { chart && chart.dispose(); chart = null })
   display: flex; align-items: center; justify-content: center;
   border-radius: var(--br-radius-lg);
 }
-.kpi-blue .kpi-icon { background: var(--el-color-primary-light-9); color: var(--el-color-primary); }
-.kpi-cyan .kpi-icon { background: var(--el-color-info-light-9); color: var(--el-color-info); }
-.kpi-green .kpi-icon { background: var(--el-color-success-light-9); color: var(--el-color-success); }
-.kpi-orange .kpi-icon { background: var(--el-color-warning-light-9); color: var(--el-color-warning); }
-.kpi-deep .kpi-icon { background: var(--el-color-primary-light-8); color: var(--el-color-primary-dark-2); }
-.kpi-red .kpi-icon { background: var(--el-color-danger-light-9); color: var(--el-color-danger); }
+/* 图标块默认统一主色；条件色只承载「需要关注」的信号（R11 方案甲）：
+   attention=待回执>0（琥珀），risk=异常/退单/库存差异（红）——颜色即信号 */
+.kpi-normal .kpi-icon { background: var(--el-color-primary-light-9); color: var(--br-primary-text); }
+.kpi-attention .kpi-icon { background: var(--el-color-warning-light-9); color: var(--br-tag-text-warning); }
+.kpi-risk .kpi-icon { background: var(--el-color-danger-light-9); color: var(--br-tag-text-danger); }
 /* 加载反馈(P9/A1):整组降透明度替代逐卡转圈,布局不塌陷、不闪烁 */
 .kpi-row.is-loading .kpi-main { opacity: .5; }
 .kpi-row.is-loading .kpi-card { pointer-events: none; }
@@ -309,7 +315,7 @@ onBeforeUnmount(() => { chart && chart.dispose(); chart = null })
 .panel { margin-bottom: var(--br-space-3); border-radius: var(--br-radius-xl); border: 1px solid var(--br-border); background: var(--br-card); }
 .panel :deep(.el-card__header) { padding: var(--br-space-3) var(--br-space-5); border-bottom: 1px solid var(--br-border); display: flex; align-items: center; justify-content: space-between; }
 .panel :deep(.el-card__body) { padding: var(--br-space-3) var(--br-space-5); }
-.panel-title { font-size: 15px; font-weight: 600; color: var(--br-text); }
+.panel-title { font-size: 16px; font-weight: 600; color: var(--br-text); }
 .panel-tag { margin-left: 10px; }
 
 /* 趋势图:容器恒定高度,空态与图表等高占位避免卡片塌陷(P9/A1/A2) */
@@ -345,7 +351,7 @@ onBeforeUnmount(() => { chart && chart.dispose(); chart = null })
   cursor: pointer;
   transition: background .2s, border-color .2s, color .2s;
 }
-.flow-node .el-icon { color: var(--el-color-primary); }
+.flow-node .el-icon { color: var(--br-primary-text); }
 .flow-node:hover { background: var(--br-hover); border-color: var(--br-border); }
 .flow-arrow { color: var(--br-muted); flex-shrink: 0; }
 

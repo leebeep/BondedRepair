@@ -128,13 +128,13 @@ function cancel() {
 <style scoped>
 .hd { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; }
 .hd b { font-size: 16px; }
-.hd .m { color: #909399; font-size: 13px; }
+.hd .m { color: var(--br-muted); font-size: 13px; }
 .hd .back { margin-left: auto; }
-.sumline { display: flex; gap: 28px; padding: 10px 0 4px; flex-wrap: wrap; border-top: 1px solid #ebeef5; }
-.si { font-size: 13px; color: #909399; }
-.si b { font-size: 15px; margin-left: 6px; color: #1e293b; font-variant-numeric: tabular-nums; }
+.sumline { display: flex; gap: 28px; padding: 10px 0 4px; flex-wrap: wrap; border-top: 1px solid var(--br-border); }
+.si { font-size: 13px; color: var(--br-muted); }
+.si b { font-size: 15px; margin-left: 6px; color: var(--br-text); font-variant-numeric: tabular-nums; }
 .lines { white-space: pre-line; font-size: 13px; line-height: 1.7; }
-.sub { font-size: 12px; color: #909399; }
-.docno { color: var(--el-color-primary); font-weight: 500; }
-.tab-note { font-size: 12px; color: #909399; padding: 8px 4px 0; }
+.sub { font-size: 12px; color: var(--br-muted); }
+.docno { color: var(--br-primary-text); font-weight: 500; }
+.tab-note { font-size: 12px; color: var(--br-muted); padding: 8px 4px 0; }
 </style>

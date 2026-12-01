@@ -11,7 +11,7 @@
     <div class="lock-card">
       <div class="avatar-wrap">
         <img :src="userStore.avatar" class="lock-avatar" @error="onAvatarError" />
-        <div class="lock-icon">🔒</div>
+        <div class="lock-icon"><el-icon :size="13"><Lock /></el-icon></div>
       </div>
       <div class="lock-username">{{ userStore.nickName }}</div>
       <div class="lock-hint">系统已锁定，请输入密码解锁</div>
@@ -19,7 +19,7 @@
       <div class="input-wrap" :class="{ shake: isShaking }">
         <input ref="passwordInput" v-model="password" type="password" placeholder="请输入登录密码" class="lock-input" @keydown.enter="handleUnlock" autocomplete="off" />
         <button class="unlock-btn" @click="handleUnlock" :disabled="loading">
-          <span v-if="!loading">→</span>
+          <el-icon v-if="!loading"><ArrowRight /></el-icon>
           <span v-else class="loading-dot">···</span>
         </button>
       </div>
@@ -172,11 +172,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* 样式与原文件完全一致，无需改动 */
+/* 锁屏：底色与品牌同源（侧栏藏青 → 主色渐变），替换原紫色星空模板配色 */
 .lock-container {
   position: fixed;
   inset: 0;
-  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -318,7 +318,7 @@ onBeforeUnmount(() => {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea, #764ba2);
+  background: var(--el-color-primary);
   border: none;
   color: #fff;
   font-size: 18px;
@@ -346,7 +346,7 @@ onBeforeUnmount(() => {
 
 .error-msg {
   margin-top: 14px;
-  color: #ff7675;
+  color: #f87171;
   font-size: 13px;
   text-align: center;
   animation: fadeIn 0.3s ease;

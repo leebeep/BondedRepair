@@ -132,5 +132,5 @@ getList()
 </script>
 
 <style scoped>
-.qty-minus { color: #f56c6c; font-weight: 600; }
+.qty-minus { color: var(--br-tag-text-danger); font-weight: 600; }
 </style>
