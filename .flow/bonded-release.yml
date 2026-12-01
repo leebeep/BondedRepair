@@ -113,9 +113,9 @@ stages:
             step: SetupNode
             name: 安装 Node 20
             with:
-              version: "20"
-              # 校验器实测枚举：versionType = predefined | custom | nvmrc（是版本来源，不是版本号）
+              # 校验器实测枚举：versionType = predefined | custom | nvmrc（版本来源）；custom 时版本号字段为 customNodeVersion
               versionType: "custom"
+              customNodeVersion: "20.11.1"
           node_build_step:
             step: Command
             name: Vite 生产构建
