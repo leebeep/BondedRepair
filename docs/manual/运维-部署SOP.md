@@ -1,6 +1,6 @@
 # 运维-部署SOP
 
-> 当前版本：**v1.5（2026-12-01）**，适用对象：运维执行人。
+> 当前版本：**v1.6（2026-12-01）**，适用对象：运维执行人。
 > 面向多企业交付的部署与代运维总纲：一企业一套云上整栈（**服务器由各家企业自购提供**，到期/续费责任归企业，运维只提醒不垫付），海关客户端部署在**企业自己的电脑**上经加密隧道连云上数据库采集。
 > 本文档是**长期维护的活文档**：架构调整、开通经验、运维复盘后及时更新，文末维护记录。
 > 单机部署的命令细节、云资源选购参数已一并收在本文（§2、§3），不再有独立部署指南。
@@ -39,7 +39,7 @@
 | 地域 | 华东1（杭州）/ 华东2（上海），或贴近企业主管关区 | 关务数据留境内；同地域内网延迟低 |
 | 可用区 | 随实例就近选（下单时一次定，**创建后不可改**） | 单盘部署，不再有"数据盘须与实例同可用区"的约束 |
 | 实例规格族 | **通用算力型 u1**（预算紧选经济型 e） | 持续性能，不受突发实例 CPU 积分限制；**不要用 t5/t6 跑生产** |
-| 规格 | 试点/≤10 用户：**2 vCPU / 4 GiB**；正式交付或多企业建议 **4 vCPU / 8 GiB** | jar（-Xmx1g）+ MySQL 8（约 1~1.5G）+ Redis + Nginx + WG 同机，4G 能跑但无余量 |
+| 规格 | 试点/≤10 用户：**2 vCPU / 4 GiB**；正式交付或多企业建议 **4 vCPU / 8 GiB** | jar（堆 768m）+ MySQL 8（`mem_limit 1280m`）+ Redis（384m）+ Nginx 同机，4G 能跑但只剩约 0.9G 余量，参数按 §3.3 预算表写死 |
 | 镜像 | **Alibaba Cloud Linux 3（64位）**，或 Ubuntu 22.04 | 兼容 §3.2 的 get.docker.com 脚本；避免已停止维护的 CentOS 7 |
 | 登录凭证 | **密钥对**（禁密码登录） | 22 端口暴露公网，密码登录必被爆破 |
 | 系统盘 | ESSD Entry / PL0 **60 GiB**（本方案唯一一块盘） | 系统 + jar + dist + MySQL/Redis 数据 + 备份 + 日志全落这块盘，容量账见 §2.2 |
@@ -185,21 +185,26 @@ systemctl restart systemd-journald && journalctl --vacuum-size=1G
 
 ### 3.3 启动 MySQL / Redis
 
-上传 [`deploy/docker-compose.prod.yml`](../../deploy/docker-compose.prod.yml) 到 `/opt/bonded/`。与开发版差异：**端口只绑回环**，不对公网暴露；**数据目录 bind mount 到 `/data`**（§2.2 单盘方案，路径固定便于整目录迁移）；**容器日志 `x-logging` 限 50m×3**，不加会无声涨满系统盘。上生产前改两处：
+上传 [`deploy/docker-compose.prod.yml`](../../deploy/docker-compose.prod.yml) 到 `/opt/bonded/`。与开发版差异：**端口只绑回环**，不对公网暴露；**数据目录 bind mount 到 `/data`**（§2.2 单盘方案，路径固定便于整目录迁移）；**容器日志 `x-logging` 限 50m×3**，不加会无声涨满系统盘；**2C4G 的内存参数已内置**，不用手改。上生产前只剩**密码一处**要改（§7 密码策略，`MYSQL_ROOT_PASSWORD` / `MYSQL_PASSWORD` / redis `requirepass` 三个地方一起改）。
 
-```yaml
-# 1) 密码改成该企业独立强密码（§7 密码策略），MYSQL_ROOT_PASSWORD / MYSQL_PASSWORD / redis requirepass 三处
-# 2) MySQL 监听地址：仅本机用 127.0.0.1:3307；企业客户端机要连，改成 WG 服务端地址
-    ports:
-      - "10.66.0.1:3307:3306"      # WG 服务端 IP，只有隧道内可达；不要写 0.0.0.0
-    command:
-      - --max-connections=300      # 2C4G 机器从 500 调低，配合 Druid maxActive=20 足够
-```
+内存预算（`mem_limit` 与 `-Xmx` 都按这张表定，改任何一格要重算）：
+
+| 进程 | 上限 | 来源 |
+|---|---|---|
+| 后端 jar | 堆 768m（+ Metaspace 实际约 200m）≈ 1.1G | `bonded-backend.service`，见 §3.5 |
+| MySQL | `mem_limit 1280m`，`innodb-buffer-pool-size=512M`、`performance-schema=OFF`、`max-connections=200`（Druid `maxActive=20`，500 会与 mem_limit 打架） | compose `command` |
+| Redis | `mem_limit 384m`，`maxmemory 256mb` + `volatile-lru`（**不用 allkeys-lru**：登录 token 也在 Redis，被淘汰会把在线用户踢下线） | compose `command` |
+| 系统 + nginx | ≈ 0.4G | — |
+| 余量 | ≈ 0.9G 给页缓存与峰值 | — |
+
+`mem_limit` 是被杀而非降速，所以宁可留足余量；真出现容器 OOM 或被企业要求提量，直接升 4C8G，不要靠调小 buffer pool 挤。
 
 ```bash
 cd /opt/bonded && docker compose -f docker-compose.prod.yml up -d
 docker ps --filter name=br-        # 等两个容器 healthy
 ```
+
+> 客户端接入方式定下来之后（§5，SSH 隧道 or 公网直连仍在选），若需要额外监听地址，**只能追加一条 `ports` 映射，不要替换 `127.0.0.1:3307`**——后端 JDBC 走的就是这条回环地址（§3.5），替换掉等于当场把后端和库之间的链路切断。
 
 ### 3.4 初始化数据库
 
@@ -257,7 +262,7 @@ systemctl status bonded-backend      # 或 journalctl -u bonded-backend -f
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/   # 200 即启动成功
 ```
 
-> 服务单元已固定 `-Xms512m -Xmx1024m -XX:MaxMetaspaceSize=512m -Duser.timezone=Asia/Shanghai`；2C4G 机器不要随意调高堆大小，会挤掉 MySQL 的内存。
+> 服务单元已固定 `-Xms384m -Xmx768m -XX:MaxMetaspaceSize=512m -Duser.timezone=Asia/Shanghai`（预算见 §3.3）；2C4G 机器不要随意调高堆大小，会挤掉 MySQL 的内存，先升规格再调堆。
 
 ### 3.6 前端 + Nginx
 
@@ -423,7 +428,7 @@ GRANT SELECT, INSERT, UPDATE ON bonded_repair.sdo2_data  TO 'client_<企业>'@'1
 | 层 | 手段 |
 |---|---|
 | 站点探活 | 各云免费拨测探 80/443，异常短信/邮件告警；企业数 >5 家后集中到统一面板（待落地） |
-| 主机 | 云监控 CPU/内存/**磁盘**阈值告警（磁盘是首位风险，水位 75% 即按 §2.3 扩容） |
+| 主机 | 云监控 CPU/内存/**磁盘**阈值告警（磁盘是首位风险，水位 75% 即按 §2.3 扩容）；内存看两条：`free -m` 是否长期低于 300m，以及 `dmesg -T | grep -i 'out of memory'` 和 `docker events --filter event=die` 有没有记录——`mem_limit` 是被杀不是降速，容器被杀一次说明 §3.3 预算表要重算 |
 | 版本对账 | 每日自动比对各企业 `/version`（git tag + schema_version），与台账不一致即告警（待落地） |
 | 备份健康 | 两个水位分开：**盘内 dump** 看 `backup.log` 结尾"备份成功"，连续 2 天缺报即高危告警；**OSS 离机** 看 `backup.log` 里"离机副本"一行有无"警告"字样，或 bucket 最新对象是否超 26 小时——超了是中危（现网还能跑，出事才发现机外没东西才致命）。备份失败不能等到恢复演练才发现 |
 | 业务健康 | 定期巡检联网看板：**海关状态 10 超时标红 = 客户端机不在线**，电话提醒企业开机 |
@@ -469,5 +474,5 @@ GRANT SELECT, INSERT, UPDATE ON bonded_repair.sdo2_data  TO 'client_<企业>'@'1
 
 | 日期 | 内容 |
 |---|---|
+| 2026-12-01 | v1.6 **2C4G 内存参数落地**（定案"只买 2C4G + 一份 OSS"后的必做项）：`docker-compose.prod.yml` 加 `innodb-buffer-pool-size=512M`、`performance-schema=OFF`、`max-connections` 500→200（Druid `maxActive=20`）、MySQL `mem_limit 1280m`、Redis `maxmemory 256mb` + `volatile-lru` 与 `mem_limit 384m`；`bonded-backend.service` 堆 1024m→768m。§3.3 随之改为"上生产只剩密码一处"并补内存预算表，同时修掉原来"把 `127.0.0.1:3307` **改成** WG 地址"会把后端连库切断的坑（只能追加映射）。§2.1 规格行、§3.5 堆说明、§6.4 主机内存两条检查同步更新 |
 | 2026-12-01 | v1.5 **离机副本定为企业各自自购 OSS**（不再共用我方 bucket，也不再靠每周人工下载）：§2.6 改采购口径为"每企业自购、与 ECS 同地域、40G 地板价"；新增 §3.9「备份脚本与离机副本」（ossutil 安装、`backup.conf` 五处企业差异、实例 RAM 角色优先、bucket 三开关：私有/版本控制/WORM、先手跑再挂 cron）；§6.3 备份层由"每日 dump + 快照 + 人工离线副本"改为四层含 OSS 自动推 + 季度运维机加密归档（补企业账号注销这个新暴露面），恢复演练合并执行归档动作；§6.1 台账字段随之改；§6.4 备份健康拆成盘内/OSS 两个水位；§8 新增"企业 OSS 账号注销"风险行。`backup-db.sh` 加 OSS 推送段（只传不删、比字节数、配置不完整与推送失败都显式告警且不改本地判定），企业差异改由 `deploy/backup.conf` 覆盖（已入 `.gitignore`）。同时修 crontab 缺 `bash` 前缀会因 644 文件位静默不备份的坑 |
-| 2026-12-01 | v1.4 **存储决策改为单盘**（只买 ECS + 快照，不购数据盘）：§2.1 快照保留 7→30 天并增"发版前手动快照"行；§2.2 重写为单盘布局 + 三条代价兜底 + 容量账，删除挂盘/分区/fstab 步骤；§2.3 改系统盘在线扩容（需 `growpart`）；§2.4 修正 RDS 报价（原写"300~500 元/月"错一个数量级，实为首年约 228 元/年，且基础系列单节点不含容灾）。**备份加固**：`backup-db.sh` 改每日 18:30、排除运行日志表（`br_declare_log`/五张镜像表/`sys_config` 明确保留）、导前空间守卫、导后三重校验；新增 `deploy/restore-db.sh`（临时库校验 + `--prod` 前置自保）；日志三处封顶（compose `x-logging`、logback `totalSizeCap`、§3.2 journald）。经核实**本系统无业务附件上传**，§2.2/§2.6/§9 原"报关附件"相关表述全部纠正 |

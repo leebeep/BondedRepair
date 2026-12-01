@@ -13,7 +13,9 @@ Type=simple
 # 建议专用运行用户；使用 root 时删除 User 行即可
 # User=bonded
 WorkingDirectory=/opt/bonded/backend
-ExecStart=/usr/bin/java -Xms512m -Xmx1024m -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=512m -Duser.timezone=Asia/Shanghai -jar /opt/bonded/backend/ruoyi-admin.jar
+# 堆 768m 是按 2C4G 整机预算定的（见部署 SOP §3.3）：1G 堆 + Metaspace 实际占用后，
+# 与 MySQL(1.25G)/Redis(0.35G)/系统(0.4G) 相加会顶到 4G 上限，被 OOM killer 杀掉的通常是数据库
+ExecStart=/usr/bin/java -Xms384m -Xmx768m -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=512m -Duser.timezone=Asia/Shanghai -jar /opt/bonded/backend/ruoyi-admin.jar
 Restart=on-failure
 RestartSec=5
 SuccessExitStatus=143

@@ -1,5 +1,7 @@
 # 云服务器生产编排：MySQL/Redis 端口仅绑定本机回环，不对公网暴露
 # 无独立数据盘：/data 是系统盘上的统一数据目录（见部署 SOP §2.2），集中放便于整目录打包与快照兜底
+# 内存按 2C4G 定死（预算见 SOP §3.3）：jar 1.1G + MySQL 1.25G + Redis 0.35G + OS 0.4G ≈ 3.1G，
+# 留 ~0.9G 给页缓存与峰值。不显式设上限时 MySQL buffer pool 会随可用内存飘，最终是 OOM killer 先杀数据库
 # 用法：上传到服务器 /opt/bonded/ 后执行 docker compose -f docker-compose.prod.yml up -d
 x-logging: &br-logging
   driver: json-file
@@ -26,8 +28,11 @@ services:
       - --collation-server=utf8mb4_general_ci
       - --default-time-zone=+08:00
       - --lower-case-table-names=1
-      - --max-connections=500
+      - --max-connections=200          # 原 500 与 mem_limit 打架：每连接几 MB，真连满会顶穿 1280m；后端 Druid maxActive 才 20，200 已够
       - --binlog_expire_logs_seconds=604800   # binlog 30天→7天，省 1G 级空间；不做 PITR 故可缩短
+      - --innodb-buffer-pool-size=512M        # 必须显式设：默认值随可用内存飘，4G 机器上不封顶会把整机推到 OOM
+      - --performance-schema=OFF              # 省 200~400MB，本项目不做库内性能剖析，慢查询看慢日志即可
+    mem_limit: 1280m                          # 超出即被杀，好过让它把 JVM 饿死；水位见 SOP §6.4
     volumes:
       - /data/mysql:/var/lib/mysql    # 路径可预测，便于 du 看占用与整目录迁移
     healthcheck:
@@ -43,7 +48,8 @@ services:
     logging: *br-logging
     ports:
       - "127.0.0.1:6380:6379"        # 仅本机可连
-    command: redis-server --requirepass br_dev_2026 --appendonly yes   # 生产环境务必修改密码
+    command: redis-server --requirepass br_dev_2026 --appendonly yes --maxmemory 256mb --maxmemory-policy volatile-lru   # 生产环境务必修改密码；策略用 volatile-lru 而非 allkeys-lru——登录 token 也在 Redis，被淘汰会把在线用户踢下线
+    mem_limit: 384m
     volumes:
       - /data/redis:/data             # AOF
     healthcheck:
