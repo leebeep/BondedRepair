@@ -1,6 +1,6 @@
 # 运维-部署SOP
 
-> 当前版本：**v1.2（2026-12-01）**，适用对象：运维执行人。
+> 当前版本：**v1.4（2026-12-01）**，适用对象：运维执行人。
 > 面向多企业交付的部署与代运维总纲：一企业一套云上整栈（**服务器由各家企业自购提供**，到期/续费责任归企业，运维只提醒不垫付），海关客户端部署在**企业自己的电脑**上经加密隧道连云上数据库采集。
 > 本文档是**长期维护的活文档**：架构调整、开通经验、运维复盘后及时更新，文末维护记录。
 > 单机部署的命令细节、云资源选购参数已一并收在本文（§2、§3），不再有独立部署指南。
@@ -37,67 +37,83 @@
 |---|---|---|
 | 计费方式 | **包年包月，时长 ≥ 3 个月** | 短于 3 个月拿不到备案服务号，域名无法 ICP 备案 |
 | 地域 | 华东1（杭州）/ 华东2（上海），或贴近企业主管关区 | 关务数据留境内；同地域内网延迟低 |
-| 可用区 | 与数据盘同可用区（下单时一次定，**创建后不可改**） | 云盘不能跨可用区挂载（ESSD 同城冗余除外） |
+| 可用区 | 随实例就近选（下单时一次定，**创建后不可改**） | 单盘部署，不再有"数据盘须与实例同可用区"的约束 |
 | 实例规格族 | **通用算力型 u1**（预算紧选经济型 e） | 持续性能，不受突发实例 CPU 积分限制；**不要用 t5/t6 跑生产** |
 | 规格 | 试点/≤10 用户：**2 vCPU / 4 GiB**；正式交付或多企业建议 **4 vCPU / 8 GiB** | jar（-Xmx1g）+ MySQL 8（约 1~1.5G）+ Redis + Nginx + WG 同机，4G 能跑但无余量 |
 | 镜像 | **Alibaba Cloud Linux 3（64位）**，或 Ubuntu 22.04 | 兼容 §3.2 的 get.docker.com 脚本；避免已停止维护的 CentOS 7 |
 | 登录凭证 | **密钥对**（禁密码登录） | 22 端口暴露公网，密码登录必被爆破 |
-| 系统盘 | ESSD Entry / PL0 **60 GiB** | 系统 + jar + dist + 日志 |
-| 数据盘 | **ESSD PL1 50~100 GiB**，挂 `/data` | 见 §2.2 |
+| 系统盘 | ESSD Entry / PL0 **60 GiB**（本方案唯一一块盘） | 系统 + jar + dist + MySQL/Redis 数据 + 备份 + 日志全落这块盘，容量账见 §2.2 |
+| 数据盘 | **不买** | 见 §2.2：单盘方案的三条代价与对应兜底 |
 | 公网 | 分配公网 IPv4，**建议改用 EIP** | EIP 可与实例解绑，换机/降配不用改域名解析 |
 | 带宽 | **按使用流量计费，峰值 100 Mbps**（怕超支选固定 5 Mbps） | 后台系统、前端已带 `.gz` 预压缩，日常流量极小 |
 | 安全组 | 见 §3.1 | — |
-| 自动快照策略 | 开启，每日 1 次、保留 7 天，**系统盘与数据盘都要** | 逻辑备份之外的第二道保险（误删/勒索/坏盘） |
+| 自动快照策略 | 开启，每日 1 次、**保留 30 天**（原 7 天） | 单盘方案下快照是唯一"离开当前文件系统"的副本，7 天太短；增量存储，60G 盘实际已用 20G 上下，约 3~5 元/月/台 |
+| 手动快照 | **发版、改库结构、Windows 客户端大版本前先打一份** | 自动快照只有日常点，出事时想回到"改动前"只能靠手动的；注意手动快照**不会自动删除**，确认无用后要及时清 |
 
-### 2.2 数据盘（必须单开一块）
+### 2.2 存储布局（单系统盘 + 快照，不买数据盘）
 
-数据盘与系统盘同为云盘，区别是：**可卸载、可挂到别的实例、重装系统不清空、可单独扩容**。全塞系统盘的后果是——重装即丢库；日志或备份把系统盘撑满会连 SSH 都进不去，届时连扩容操作都做不了。
+定案：**一台 ECS 只买系统盘一块**，`/data` 是它上面的普通目录、不是挂载点。数据盘原本提供的三个能力——可卸载、重装不清空、单独扩容——由**快照 + 每日 dump** 顶替，省下一块盘的月费。
 
-`/data` 上放三类东西：
+代价要认账，三条各配一条兜底，缺任一条就等于没做：
 
-| 内容 | 路径 |
+| 代价 | 兜底 |
 |---|---|
-| MySQL 数据目录 | `/data/mysql` |
-| Redis AOF | `/data/redis` |
-| 后端附件上传目录 | `/data/uploadPath` |
-| 数据库备份 | `/data/backup` |
+| 重装系统 / 释放实例 = 库和备份一起消失 | 快照保留 30 天（§2.1）+ 每周把 `/data/backup` 最新 dump 下载到运维机（§6.3，唯一离线副本） |
+| 备份与数据库同盘，dump 写满盘会让审核通过的单据写不进镜像表 | `backup-db.sh` 导出前先比库大小与剩余空间，不够直接退出不写半份 |
+| 日志与业务抢同一块盘 | 容器 json-file 50m×3、logback `totalSizeCap=1G`、journald `SystemMaxUse=1G` 三处封顶（§3.2、§3.5） |
 
-容量估算（50 GiB 够跑 1~2 年）：空库+RuoYi 全量表启动约 300 MB；一企一年业务数据 1~2 GB 级别（物料与五类单证都是行级小表）；Redis 几百 MB 封顶；每日 `mysqldump | gzip` 保留 7 份合计几百 MB；MySQL binlog 默认 30 天过期约 1~2 GB。**唯一不可预测项是企业上传的报关附件**，涨得快就把水位告警调早或走 §2.6 的 OSS。
+`/data` 上放四类东西。compose 用 bind mount 指到这里，所以搬家/迁移时整目录拷走即可，不用去 `/var/lib/docker/volumes` 里翻：
 
-购买入口二选一：
+| 内容 | 路径 | 说明 |
+|---|---|---|
+| MySQL 数据目录 | `/data/mysql` | 唯一真正的业务数据 |
+| Redis AOF | `/data/redis` | 会话/验证码缓存，丢了自愈，不是业务数据源 |
+| 数据库备份 | `/data/backup` | 每日 dump，与数据同盘（见上面的代价表） |
+| 后端上传目录 | `/data/uploadPath` | 当前业务无附件上传（表里无附件字段、前端仅头像），留目录占位 |
 
-- **随 ECS 一起买（推荐）**：实例购买页「存储」区块 → 数据盘 → 添加数据盘，选 ESSD PL1、勾选**不随实例释放**。计费自动跟实例一致（包年包月），可用区天然相同，开机即用。
-- **实例已在跑，补买**：ECS 控制台 → 存储与快照 → 云盘 → 创建云盘。三个坑：① **地域+可用区必须与实例完全一致**且创建后不可改；② 在云盘页面单独创建**只支持按量付费**（要包年包月必须在创建页选「挂载到 ECS 实例」并挑一台包年包月实例）；③ **云盘不能合并**，多块盘格式化也拼不成一个卷，所以一次买够，别用"再加一块"扩同一目录。买完到 实例详情 → 块存储 → 挂载云盘。
+容量账（60 GiB 一块盘装下全栈）：
 
-挂载后在系统里初始化（**Linux 实例单独挂载的盘不会自动初始化**）：
+| 项 | 占用 |
+|---|---|
+| 操作系统 + Docker | 12~15 GB |
+| jar + `dist/` | 1~2 GB |
+| MySQL 数据 | 空库约 300 MB，一企一年业务 1~2 GB（物料与五类单证都是行级小表） |
+| MySQL binlog | compose 已设 7 天过期，约 0.5 GB（原 30 天约 1~2 GB） |
+| Redis AOF | 几百 MB 封顶 |
+| 备份 | 每日 1 份 × 保留 7 天 ≈ 1~2 GB |
+| 日志（三处封顶后） | ≤ 4.5 GB 硬上限 |
+
+合计首年 20~30 GB，60 GB 有一倍余量，够跑两年以上。**没有不可预测项了**——原先的"企业上传报关附件"经核实在本系统不存在，附件类数据不进磁盘。
+
+下单时只选系统盘，`/data` 由 §3.2 的 `mkdir -p` 建出来即可，**不用分区、不用格式化、不用写 fstab**。快照服务需在控制台先开通（开通不收费，创建快照才计费）。
+
+> 日后若某企业坚持要独立数据盘：按「ESSD PL1 + 不随实例释放 + 与实例同可用区」补买，`mkfs.ext4 /dev/vdb` 后挂到 `/data`。注意**先把 `/data` 下的四个子目录建好再挂盘**——挂上盘会瞬间遮住原目录，届时 `up` 起来的 MySQL 看到的是空盘而不是你的数据。挂完把 §2.1 的自动快照策略同时绑到两块盘。
+
+### 2.3 先买 60G、后面在线扩系统盘
+
+支持，**在线扩、不停机**：控制台「云盘 → 扩容」→ 系统里扩分区 → 扩文件系统 → `df -h /` 确认。系统盘带分区，比原来的整盘数据盘多一步：
 
 ```bash
-lsblk                                  # 确认 vdb 出现且无分区
-sudo mkfs.ext4 /dev/vdb                # 整盘做文件系统，不要分区（扩容时少一步 growpart）
-sudo mkdir -p /data
-sudo mount /dev/vdb /data
-echo "UUID=$(sudo blkid -s UUID -o value /dev/vdb) /data ext4 defaults,noatime 0 2" | sudo tee -a /etc/fstab
-sudo mount -a && df -h /data           # 先验证 fstab 没写错，写错会导致重启起不来
+sudo findmnt -T / -o FSTYPE           # 先确认文件系统：ext4 用 resize2fs，xfs 用 xfs_growfs
+sudo growpart /dev/vda 1              # 分区号以 lsblk 为准（Alibaba Cloud Linux 常见 vda1/vda2）
+sudo resize2fs /dev/vda1              # xfs 则：sudo xfs_growfs /
+df -h /
 ```
 
-> 用 UUID 而非 `/dev/vdb` 写 fstab；`noatime` 避免 MySQL 每次读都刷访问时间。
+限制：**只能扩不能缩**（买大了退不回）；**云盘类型（PL0/PL1/PL2）创建后不可更改**；包年包月盘扩容走实例"升级配置"补差价；`growpart` 前先打一份手动快照（§2.1），扩错分区没有第二次机会。
 
-### 2.3 先买 50G、后面扩容
-
-支持，且**在线扩、不停机**：控制台「云盘 → 扩容」→ 系统里 `sudo resize2fs /dev/vdb` → `df -h` 确认。因为 §2.2 是整盘文件系统（无分区），只需这一条命令；若当初分了区，要先 `sudo growpart /dev/vdb 1` 再 `resize2fs /dev/vdb1`。
-
-限制：**只能扩不能缩**（买大了退不回）；**云盘类型（PL0/PL1/PL2）创建后不可更改**（PL2 还有 460 GiB 容量门槛，本项目用不上）；包年包月盘扩容走实例"升级配置"补差价。
-
-触发阈值：**`df -h` 超 75% 就扩**。MySQL 写满盘会直接把申报链路打断（审核通过的单据写不进镜像表），比页面打不开麻烦得多。
+触发阈值：**`df -h /` 超 75% 就扩**。单盘方案下这条比原来更要紧——MySQL 和备份挤同一块盘，写满盘不只是页面打不开，而是审核通过的单据写不进镜像表、当日申报当场中断。
 
 ### 2.4 数据库 / Redis：自建 or 云产品
 
 | 方案 | 配置 | 适用 |
 |---|---|---|
-| **A（默认）** | ECS 上 `docker-compose.prod.yml` 起 MySQL 8.0 + Redis 7，零额外成本 | 一企一栈、单企业几十用户、QPS 极低；配 `backup-db.sh` + 自动快照已够 |
-| B | RDS MySQL 8.0 **基础版 2C4G + 100G ESSD**；Redis **社区版/Tair 标准版 1G** | 客户要求自动备份+按时间点恢复、主备容灾时。成本约高 300~500 元/月/家 |
+| **A（默认）** | ECS 上 `docker-compose.prod.yml` 起 MySQL 8.0 + Redis 7，零额外成本 | 一企一栈、单企业几十用户、QPS 极低；`backup-db.sh`（每日全量 + 完整性校验）+ 快照 30 天 + 每周离线副本已够 |
+| B | RDS MySQL 8.0 **基础版 2C4G + 100G**（倚天规格 `mysql.n2e.medium.1`）；Redis 社区版/Tair 标准版 1G | 客户把"自动备份 + 按时间点恢复"写成验收条款时。首年活动价约 **228 元/年/家（≈19 元/月）**，续费回常规档，下单页为准 |
 
-选 B 时：§5 的客户端专用受限账号同样建在 RDS 上；连接串走 VPC 内网地址，**不要开 RDS 公网访问**；WireGuard 仍保留给企业客户端机；§3.4 的 `docker exec -i br-mysql mysql ...` 换成 `mysql -h<RDS内网地址> -u<账号> -p ...`。
+选 B 时：§5 的客户端专用受限账号同样建在 RDS 上；连接串走 VPC 内网地址，**不要开 RDS 公网访问**；WireGuard 仍保留给企业客户端机，但**要把 WG 隧道网段加进 RDS 白名单**，否则客户端机连不上；§3.4 的 `docker exec -i br-mysql mysql ...` 换成 `mysql -h<RDS内网地址> -u<账号> -p ...`，`backup-db.sh`/`restore-db.sh` 同理改用直连（不再经 `docker exec`）。
+
+买 RDS 后要顺手做的两件事：**把备份保留天数从默认 7 天改成 30 天以上**（最长 730 天，云盘实例免费备份额度 = 存储空间 × 200%，超出约 0.00025 元/GB/小时，本项目量级基本碰不到）；另外**基础系列是单节点、无主备**，它买的是"数据不丢 + 按时间点恢复"，不等于"服务不停"，客户要求容灾得起高可用系列。
 
 ### 2.5 下单前必须确认的两点
 
@@ -113,7 +129,7 @@ sudo mount -a && df -h /data           # 先验证 fstab 没写错，写错会�
 | SSL 证书 | 数字证书管理服务**免费 DV 证书** | 单域名版 3 个月一续，多域名用泛域名；或 Let's Encrypt 自动续 |
 | VPC / 交换机 | 免费，多企业共用一个 VPC | 每企业 WG 网段分开（10.66.1.0/24、10.66.2.0/24…）避免重叠 |
 | 云安全中心 | 免费版 | 开基线检查 + 登录异常告警 |
-| OSS | 可选，标准-本地冗余 40G 起（约 6 元/月） | 附件量大时把 `ruoyi.profile` 迁到 OSS（私有 bucket + 内网 Endpoint） |
+| OSS | 可选，标准-本地冗余 40G 起（约 6 元/月） | 与"附件"无关（本系统无附件上传）。唯一用途是给 §6.3 第 3 层离线副本自动化：`backup-db.sh` 产物定时推一份到私有 bucket（内网 Endpoint 免流量）。不买就用每周人工下载 |
 | CDN | 不买 | 单企业后台，页面本身很小 |
 | WAF | 暂不买 | 多企业统一对外入口或有等保/护网要求时再上；现阶段靠安全组 + HTTPS + 登录失败锁定 |
 | SLB | 不买 | 一企一栈用不上 |
@@ -158,19 +174,22 @@ mkdir -p /opt/bonded /data/mysql /data/redis /data/uploadPath /data/backup /opt/
 # 阿里云用阿里镜像源，腾讯云服务器用腾讯镜像源（二选一）
 curl -fsSL https://get.docker.com | bash -s docker --mirror Aliyun
 systemctl enable --now docker
+
+# journald 封顶：单盘方案下 /var/log/journal 与业务抢空间，默认上限可达盘的一半
+sed -i 's/^#\?SystemMaxUse=.*/SystemMaxUse=1G/' /etc/systemd/journald.conf
+systemd-tmpfiles --create >/dev/null 2>&1 || true
+systemctl restart systemd-journald && journalctl --vacuum-size=1G
 ```
+
+> 容器日志（MySQL/Redis 的 stdout/stderr）不用另配：`docker-compose.prod.yml` 已用 `x-logging` 限到 50m×3。logback 应用日志的 1G 上限打在 jar 内的 `logback.xml`，随发版生效，不在服务器上改。
 
 ### 3.3 启动 MySQL / Redis
 
-上传 [`deploy/docker-compose.prod.yml`](../../deploy/docker-compose.prod.yml) 到 `/opt/bonded/`。与开发版差异：**端口只绑回环**，不对公网暴露。上生产前改三处：
+上传 [`deploy/docker-compose.prod.yml`](../../deploy/docker-compose.prod.yml) 到 `/opt/bonded/`。与开发版差异：**端口只绑回环**，不对公网暴露；**数据目录 bind mount 到 `/data`**（§2.2 单盘方案，路径固定便于整目录迁移）；**容器日志 `x-logging` 限 50m×3**，不加会无声涨满系统盘。上生产前改两处：
 
 ```yaml
-# 1) 数据落数据盘（替换顶部卷挂载，去掉 br_mysql_data / br_redis_data）
-    volumes:
-      - /data/mysql:/var/lib/mysql
-      - /data/redis:/data
-# 2) 密码改成该企业独立强密码（§7 密码策略），MYSQL_ROOT_PASSWORD / MYSQL_PASSWORD / redis requirepass 三处
-# 3) MySQL 监听地址：仅本机用 127.0.0.1:3307；企业客户端机要连，改成 WG 服务端地址
+# 1) 密码改成该企业独立强密码（§7 密码策略），MYSQL_ROOT_PASSWORD / MYSQL_PASSWORD / redis requirepass 三处
+# 2) MySQL 监听地址：仅本机用 127.0.0.1:3307；企业客户端机要连，改成 WG 服务端地址
     ports:
       - "10.66.0.1:3307:3306"      # WG 服务端 IP，只有隧道内可达；不要写 0.0.0.0
     command:
@@ -328,12 +347,13 @@ GRANT SELECT, INSERT, UPDATE ON bonded_repair.sdo2_data  TO 'client_<企业>'@'1
 |---|---|
 | 企业 / 云厂商 / 服务器 IP（EIP）/ 地域可用区 | 交付基础信息；可用区要记，补买云盘只能用同可用区 |
 | **服务器到期日 + 续费责任人** | 机器由各家自购，到期前 15 天提醒企业，断供即申报链路中断 |
-| 云盘：系统盘/数据盘容量与扩容记录 | 水位告警与下次扩容依据 |
+| 云盘：系统盘容量与扩容记录（单盘，无数据盘） | 水位告警与下次扩容依据；快照策略是否已绑这块盘 |
 | 系统版本（git tag）+ **schema_version** + 最近升级日期 | 全企业版本一致性追踪（Flyway 落地后 schema_version 自动上报，待落地） |
 | **部署接入方式（flow-agent / manual-deploy.sh）** | 腾讯云等异构机器装云效 Agent；不放行的企业走人工推包，回滚路径不同必须记明 |
 | 参数快照与更新日期 | 三要素、公服凭证（只记"更新日期"，**凭证值不记台账**） |
 | WG 密钥指纹 / 客户端机信息 | 企业、负责人、电话、电脑位置 |
-| 备份最近成功日期 / 异地副本日期 | 备份健康度 |
+| dump 最近成功日期 / 快照最近成功日期 / **离线副本下载日期** | §6.3 四层里凡缺一层都要看出来，离线副本是单盘方案唯一的机外副本 |
+| 恢复演练日期与耗时（RTO） | 没演练过的备份不算备份（§6.3） |
 | 开通日期 / 验证单号 | 交付记录 |
 
 ### 6.2 升级流程（云效 Flow 半自动）
@@ -348,15 +368,26 @@ GRANT SELECT, INSERT, UPDATE ON bonded_repair.sdo2_data  TO 'client_<企业>'@'1
 
 ### 6.3 备份与恢复
 
-- 每日 [`deploy/backup-db.sh`](../../deploy/backup-db.sh)（mysqldump 全库 gzip，保留 7 天，crontab 凌晨 2 点）
-- **`BACKUP_DIR` 指向 `/data/backup`**（脚本默认 `/opt/bonded/backup` 落在系统盘，堆满会导致 SSH 进不去）；日志同理——后端走 journalctl，需配 logrotate 或 systemd `SystemMaxUse=1G` 设上限
-- crontab 示例：
+**备份对象只有一个：数据库。** 本系统业务无附件上传（`br_schema.sql` 无附件字段、前端仅头像），jar / `dist/` / nginx conf / compose / systemd unit 全在 git，按 §3 可原样重建。唯一不在 git 也不在 dump 里的是每企业差异四处（密码、WG 密钥、数据库账号、参数页之外的手工台账项），单独存进加密台账。
+
+四层，各挡一种灾难：
+
+| 层 | 手段 | 挡什么 | 挡不住什么 |
+|---|---|---|---|
+| 1 每日 dump | [`deploy/backup-db.sh`](../../deploy/backup-db.sh)，18:30 跑，保留 7 份 | 误删数据、单表恢复、库被改坏 | 盘坏 / 实例释放（备份与数据同盘） |
+| 2 快照 | 自动策略每日 1 次保留 30 天 + 发版/改库结构前手动（§2.1） | 坏盘、勒索、误 `rm -rf`、重装 | 只救一张表（整盘回滚，快照点之后的数据一起丢） |
+| 3 离线副本 | 每周把最新一份 dump 下载到运维机（或开 OSS 自动推） | 云账号级灾难、续费纠纷被释放 | — |
+| 4 恢复 | [`deploy/restore-db.sh`](../../deploy/restore-db.sh) | 让恢复不是现场手敲 | — |
+
+- crontab（**收工后跑，不是凌晨**——低写入系统一天一次足够，把当天申报和回执一起带上；加频率只会成倍复制同一份数据，168 份/天在单盘上直接吃光空间）：
   ```bash
-  0 2 * * * /opt/bonded/deploy/backup-db.sh >> /data/backup/backup.log 2>&1
+  30 18 * * * /opt/bonded/deploy/backup-db.sh >> /data/backup/backup.log 2>&1
   ```
-- **同步一份到该企业的对象存储（OSS/COS）做异地副本**——单机磁盘损坏不能同时丢备份
-- 云上开**自动快照策略**（§2.1），与逻辑备份分层：快照救坏盘/勒索，dump 救误删数据
-- 每季度随机抽一家做恢复演练：备份导入新容器 → 业务抽查 → 记录演练结果
+- dump 排除 `sys_oper_log`、`sys_logininfor`、`sys_job_log`、`gen_table*`（可重建的运行噪声）。**看似日志但不能排**：`br_declare_log`（uuid / result_status / receipt_history 回执链，海关对账的唯一自证）、五张镜像表（申报记录本体）、`sys_config`（含加签 RSA 私钥）。用 `--ignore-table` 排除式而非逐表包含式——漏写一张是永久丢，漏写一条只是备份变大。
+- `backup-db.sh` 自带三道闸：导前比"库大小 vs 剩余空间"不够就退出；导后 `gzip -t` + 校验 mysqldump 尾行 `Dump completed` + 体积不足上次一半告警；产物先写 `.part` 成功才改名。**只告警不拒收**体积异常，因为"企业清空历史数据"是合法变小，拒收会变成天天没备份。
+- **不做 binlog/PITR**：写入频次低、源头数据在企业自己的 ERP 与纸质单证里可重录，两个前提都成立时，按时间点重放 binlog 的运维成本换不来收益。真要把窗口压到半天，一天导两次即可。
+- 恢复先走校验模式：`./restore-db.sh <文件>` 导进临时库 `bonded_repair_check` 并打印 11 张关键表行数，确认是你要的那一天再 `--prod`（会强制先给现网留一份 `pre_restore_*.gz`）。
+- 每季度随机抽一家做**整栈恢复演练**：`down` → 新栈 `up` → `restore-db.sh --prod` → 登录抽查单据 → 把耗时写进 §6.1 台账，这个数字就是 RTO。没演练过的备份不算备份。
 
 ### 6.4 监控
 
@@ -367,7 +398,7 @@ GRANT SELECT, INSERT, UPDATE ON bonded_repair.sdo2_data  TO 'client_<企业>'@'1
 | 版本对账 | 每日自动比对各企业 `/version`（git tag + schema_version），与台账不一致即告警（待落地） |
 | 备份健康 | `backup-db.sh` 结尾上报"成功+文件大小"，连续 2 天缺报即告警——备份失败不能等到恢复演练才发现 |
 | 业务健康 | 定期巡检联网看板：**海关状态 10 超时标红 = 客户端机不在线**，电话提醒企业开机 |
-| 日志 | journalctl（后端）+ 容器日志（MySQL/Redis）；配 logrotate 防撑爆盘 |
+| 日志 | 三个来源已各自封顶，不需要 logrotate：容器 json-file 50m×3（compose）、logback `totalSizeCap=1G`（jar 内，含 `/home/ruoyi/logs` 这个容易被漏掉的去向）、journald `SystemMaxUse=1G`（§3.2）。日常只需看 `du -sh /home/ruoyi/logs /var/lib/docker/containers /var/log/journal` 有没有顶到上限 |
 
 ## 7. 安全基线
 
@@ -386,7 +417,8 @@ GRANT SELECT, INSERT, UPDATE ON bonded_repair.sdo2_data  TO 'client_<企业>'@'1
 | 企业宽带质量差 | 采集慢/推送失败 | 客户端自动重试 + 超时标红兜底；手册建议接有线网络 |
 | 电脑故障/重装 | 客户端配置丢失 | 重装指引 + WG 密钥台账可恢复 |
 | 电脑多人共用 | 误操作/安全风险 | 开通手册建议专用机或专用系统账号 |
-| 单机磁盘撑满 | MySQL 写失败 → 审核通过的单据进不了镜像表，申报链路中断 | 数据盘分离 + `/data` 水位 75% 告警 + §2.3 在线扩容；备份目录绝不放系统盘 |
+| 单盘撑满（系统盘就是数据盘，全栈抢一块） | MySQL 写失败 → 审核通过的单据进不了镜像表，申报链路当场中断 | 三处日志封顶（§3.2、§3.5、§6.4）+ `backup-db.sh` 导前空间守卫 + `/` 水位 75% 告警 + §2.3 在线扩系统盘。"备份与库同盘"是单盘方案已认账的取舍，不靠"备份放系统盘之外"解决，靠快照与离线副本补 |
+| 实例释放 / 重装 / 欠费停机 | 库与盘内备份同时消失 | 快照保留 30 天 + 每周离线副本（§6.3 第 3 层）；到期前 15 天提醒（§6.1 台账），**续费纠纷或被释放前先把最新 dump 拉回运维机** |
 | 实例到期未续费 | 公网 IP 变更、域名解析失效 | 用 EIP；台账记到期日，到期前 15 天提醒 |
 
 ## 9. 常见问题排查
@@ -395,8 +427,8 @@ GRANT SELECT, INSERT, UPDATE ON bonded_repair.sdo2_data  TO 'client_<企业>'@'1
 |---|---|
 | 验证码不显示 / 接口 404 | 检查 nginx `location /prod-api/` 是否生效（先 `curl http://127.0.0.1:8080/` 排除后端） |
 | 登录提示无效会话 | 服务器时间/时区不一致，确认 `timedatectl set-timezone Asia/Shanghai` |
-| 上传附件失败 | nginx `client_max_body_size`（已设 50m）与后端 `spring.servlet.multipart` 限制；另确认 `ruoyi.profile` 已改成 `/data/uploadPath` 且目录可写 |
-| 附件/图片 404 但上传成功 | 外置配置未生效，确认文件在 `/opt/bonded/backend/config/` 且服务已 `systemctl restart bonded-backend` |
+| 通用上传失败（当前仅用户头像，业务无附件上传） | nginx `client_max_body_size`（已设 50m）与后端 `spring.servlet.multipart` 限制；另确认 `ruoyi.profile` 已改成 `/data/uploadPath` 且目录可写 |
+| 上传成功但图片 404 | 外置配置未生效，确认文件在 `/opt/bonded/backend/config/` 且服务已 `systemctl restart bonded-backend` |
 | 后端起不来，日志报 Access denied | 外置 yml 的密码与 compose 里的 `MYSQL_PASSWORD`/`ROOT` 不一致 |
 | 客户端机连不上库 | 依次查：WG tunnel 是否 `wg show` 有握手 → MySQL 是否监听 WG 服务端 IP（非 127.0.0.1）→ 受限账号 host 段是否匹配隧道网段 |
 | Redis 密码 | 开发与生产默认 `br_dev_2026`，生产务必在 compose 与外置配置两处同步改 |
@@ -407,5 +439,5 @@ GRANT SELECT, INSERT, UPDATE ON bonded_repair.sdo2_data  TO 'client_<企业>'@'1
 
 | 日期 | 内容 |
 |---|---|
-| 2026-12-01 | v1.2 选型文档已废弃删除：清退全部"选型文档"交叉引用（方案 A/P0-P2 编号改为文内直述或标"待落地"），§3.4 存量库补脚本去掉已删除的 `br_upgrade_status_naming.sql`（其列已并入 `br_schema.sql`） |
-| 2026-12-01 | v1.1 按制品上传交付模式（云效 Flow + OSS）对齐：新增 §3.0 制品来源（服务器不碰 git）；§3.1 补云效 Agent 出方向 443 规则；§6.1 台账补服务器到期日/接入方式/schema_version；§6.2 升级流程改为"tag→Flow→人工卡点→pilot 灰度→prod 分批→台账回写"，含腾讯云异构与 manual 兜底双通道；§6.4 增版本对账与备份缺报告警，"申报看板"更名"联网看板" |
+| 2026-12-01 | v1.4 **存储决策改为单盘**（只买 ECS + 快照，不购数据盘）：§2.1 快照保留 7→30 天并增"发版前手动快照"行；§2.2 重写为单盘布局 + 三条代价兜底 + 容量账，删除挂盘/分区/fstab 步骤；§2.3 改系统盘在线扩容（需 `growpart`）；§2.4 修正 RDS 报价（原写"300~500 元/月"错一个数量级，实为首年约 228 元/年，且基础系列单节点不含容灾）。**备份加固**：`backup-db.sh` 改每日 18:30、排除四张运行日志表（`br_declare_log`/五张镜像表/`sys_config` 明确保留）、导前空间守卫、导后三重校验；新增 `deploy/restore-db.sh`（临时库校验 + `--prod` 前置自保）；日志三处封顶（compose `x-logging`、logback `totalSizeCap`、§3.2 journald）。经核实**本系统无业务附件上传**，§2.2/§2.6/§9 原"报关附件"相关表述全部纠正 |
+| 2026-12-01 | v1.3 生产编排自带 `/data` bind mount（`/data/mysql`、`/data/redis`），删除 §3.3 "上生产前手改挂载"步骤与残留命名卷；`backup-db.sh` 默认 `BACKUP_DIR` 改 `/data/backup` |

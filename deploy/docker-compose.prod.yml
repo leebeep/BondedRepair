@@ -1,10 +1,18 @@
 # 云服务器生产编排：MySQL/Redis 端口仅绑定本机回环，不对公网暴露
+# 无独立数据盘：/data 是系统盘上的统一数据目录（见部署 SOP §2.2），集中放便于整目录打包与快照兜底
 # 用法：上传到服务器 /opt/bonded/ 后执行 docker compose -f docker-compose.prod.yml up -d
+x-logging: &br-logging
+  driver: json-file
+  options:
+    max-size: "50m"          # 不设上限时容器 stdout 无限增长，撑的是同一块系统盘
+    max-file: "3"
+
 services:
   mysql:
     image: mysql:8.0
     container_name: br-mysql
     restart: unless-stopped
+    logging: *br-logging
     ports:
       - "127.0.0.1:3307:3306"        # 仅本机可连；如需内网其他机器访问，改为内网IP:3307:3306
     environment:
@@ -19,8 +27,9 @@ services:
       - --default-time-zone=+08:00
       - --lower-case-table-names=1
       - --max-connections=500
+      - --binlog_expire_logs_seconds=604800   # binlog 30天→7天，省 1G 级空间；不做 PITR 故可缩短
     volumes:
-      - br_mysql_data:/var/lib/mysql
+      - /data/mysql:/var/lib/mysql    # 路径可预测，便于 du 看占用与整目录迁移
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pbr_root_2026"]
       interval: 10s
@@ -31,17 +40,14 @@ services:
     image: redis:7
     container_name: br-redis
     restart: unless-stopped
+    logging: *br-logging
     ports:
       - "127.0.0.1:6380:6379"        # 仅本机可连
     command: redis-server --requirepass br_dev_2026 --appendonly yes   # 生产环境务必修改密码
     volumes:
-      - br_redis_data:/data
+      - /data/redis:/data             # AOF
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "br_dev_2026", "ping"]
       interval: 10s
       timeout: 5s
       retries: 10
-
-volumes:
-  br_mysql_data:
-  br_redis_data:
