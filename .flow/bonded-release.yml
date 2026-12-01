@@ -69,6 +69,7 @@ stages:
             name: 安装 JDK 17
             with:
               version: "17"
+              versionType: "17" # 校验器对 SetupNode 点名必填 versionType；SetupJava 同构预防性填写，若报非法枚举值按点名修正
           maven_build_step:
             step: Command
             name: Maven 打包
@@ -114,6 +115,7 @@ stages:
             name: 安装 Node 20
             with:
               version: "20"
+              versionType: "20" # 校验器实测：未填写[versionType]字段
           node_build_step:
             step: Command
             name: Vite 生产构建
