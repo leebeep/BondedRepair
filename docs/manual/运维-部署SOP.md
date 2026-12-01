@@ -1,9 +1,10 @@
 # 运维-部署SOP
 
-> 面向多企业交付的部署与代运维总纲：一企业一套云上整栈，海关客户端部署在**企业自己的电脑**上经加密隧道连云上数据库采集。
+> 当前版本：**v1.1（2026-12-01）**，适用对象：运维执行人。
+> 面向多企业交付的部署与代运维总纲：一企业一套云上整栈（**服务器由各家企业自购提供**，责任边界见选型文档 §2.5），海关客户端部署在**企业自己的电脑**上经加密隧道连云上数据库采集。
 > 本文档是**长期维护的活文档**：架构调整、开通经验、运维复盘后及时更新，文末维护记录。
 > 单机部署的命令细节、云资源选购参数已一并收在本文（§2、§3），不再有独立部署指南。
-> 配套文档：`../海关客户端联调与运维手册.md`（客户端链路与故障排障）、`../archive/业务说明.md`（业务口径）、`../archive/开发环境搭建.md`（本地开发环境）。
+> 配套文档：`运维-多企业部署方案选型.md`（方案 A 决策依据、P0-P2 自动化清单、定制开仓策略）、`../海关客户端联调与运维手册.md`（客户端链路与故障排障）、`../archive/业务说明.md`（业务口径）、`../archive/开发环境搭建.md`（本地开发环境）。
 
 ---
 
@@ -125,6 +126,18 @@ ECS→CVM（标准型 S5/共享型），Alibaba Cloud Linux→腾讯云 Linux Op
 
 命令按序执行即可；**每企业差异只在密码、WG 密钥、数据库账号、参数页四处在 §4/§5 处理**。
 
+### 3.0 制品来源与代码交付方式（先读）
+
+**服务器上不 git clone/pull，不存源码、不存仓库凭证。** 代码交付一律走"制品上传"模式（选型文档方案 A）：
+
+| 制品 | 来源 | 落位 |
+|---|---|---|
+| `ruoyi-admin.jar` | 云效 Flow 按 tag 构建（或开发机 `mvn -DskipTests package -pl ruoyi-admin -am`）→ OSS `br-release/releases/{tag}/` | `/opt/bonded/backend/` |
+| 前端 `dist/` | Flow 构建 `npm run build:prod`（或开发机执行）→ 同上 | `/opt/bonded/dist/` |
+| `sql/`、`deploy/` 脚本 | 开通阶段一次性 scp（仅初始化用，日常发版不再传） | `/opt/bonded/sql`、`/opt/bonded/deploy` |
+
+发版动作统一走 §6.2；跨云（腾讯云等）机器同样适用——部署只依赖 SSH/云效 Agent + 标准 Linux，不依赖厂商私有 API。
+
 ### 3.1 安全组 / 防火墙（先做）
 
 | 端口 | 开放范围 | 用途 |
@@ -136,6 +149,7 @@ ECS→CVM（标准型 S5/共享型），Alibaba Cloud Linux→腾讯云 Linux Op
 
 - 阿里云：ECS 控制台 → 安全组 → 配置规则；腾讯云：CVM 控制台 → 安全组
 - 系统防火墙（firewalld/ufw）同步放行 80/443 与 UDP 51820
+- 走云效 Flow 主机部署的机器：仅需**出方向 443**（Agent 连云效），不开任何入方向端口；不放行的企业回退 §6.2 人工 `deploy.sh` 通道
 
 ### 3.2 目录与 Docker
 
@@ -190,8 +204,8 @@ done
 ### 3.5 后端（systemd 常驻）
 
 ```bash
-# 打包（开发机或服务器均可）：mvn -DskipTests package -pl ruoyi-admin -am
-# jar 上传到 /opt/bonded/backend/ruoyi-admin.jar
+# 构建在 Flow/开发机完成（§3.0），服务器不构建源码
+# jar 从 OSS releases/{tag}/ 拉取或由 deploy.sh 推送到 /opt/bonded/backend/ruoyi-admin.jar
 ```
 
 **不改 jar，用外置配置覆盖**（`WorkingDirectory=/opt/bonded/backend`，Spring Boot 自动优先读 `./config/`）：
@@ -229,6 +243,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/   # 200 即启�
 ### 3.6 前端 + Nginx
 
 ```bash
+# 构建在 Flow/开发机完成（§3.0），以下命令在开发机执行
 cd ruoyi-frontend && npm install --registry=https://registry.npmmirror.com && npm run build:prod
 # dist/ 上传到 /opt/bonded/dist/（产物已带 .gz，nginx gzip_static 直接复用）
 cp deploy/nginx-bonded.conf /etc/nginx/conf.d/bonded.conf
@@ -312,16 +327,24 @@ GRANT SELECT, INSERT, UPDATE ON bonded_repair.sdo2_data  TO 'client_<企业>'@'1
 | 字段 | 说明 |
 |---|---|
 | 企业 / 云厂商 / 服务器 IP（EIP）/ 地域可用区 | 交付基础信息；可用区要记，补买云盘只能用同可用区 |
+| **服务器到期日 + 续费责任人** | 机器由各家自购（选型文档 §2.5），到期前 15 天提醒企业，断供即申报链路中断 |
 | 云盘：系统盘/数据盘容量与扩容记录 | 水位告警与下次扩容依据 |
-| 系统版本（git tag） + 最近升级日期 | 全企业版本一致性追踪 |
+| 系统版本（git tag）+ **schema_version** + 最近升级日期 | 全企业版本一致性追踪（Flyway 落地后 schema_version 自动上报，见选型文档 P0-1/P1-4） |
+| **部署接入方式（flow-agent / manual-deploy.sh）** | 腾讯云等异构机器装云效 Agent；不放行的企业走人工推包，回滚路径不同必须记明 |
 | 参数快照与更新日期 | 三要素、公服凭证（只记"更新日期"，**凭证值不记台账**） |
 | WG 密钥指纹 / 客户端机信息 | 企业、负责人、电话、电脑位置 |
 | 备份最近成功日期 / 异地副本日期 | 备份健康度 |
 | 开通日期 / 验证单号 | 交付记录 |
 
-### 6.2 升级流程
+### 6.2 升级流程（方案 A：云效 Flow 半自动，决策依据见选型文档 §2）
 
-统一月度窗口：开发机执行 [`deploy/deploy.sh`](../../deploy/deploy.sh)（构建 → 上传 → systemd 重启 → `curl 127.0.0.1:8080` 健康检查 → `nginx reload`）逐台执行，可 `frontend`/`backend` 单侧发；台账记版本。升级前远端保留上一版 jar（`mv ruoyi-admin.jar ruoyi-admin.jar.bak.<日期>`），异常可回滚。需 SSH 免密。
+1. **发版触发**：开发机 `git push codeup` 并打 tag（`vX.Y.Z`）→ Flow 流水线自动构建（`mvn package` + `npm run build:prod` 并行）→ 制品上传 OSS `br-release/releases/{tag}/`。
+2. **人工卡点**：运维在 Flow 审批后进入部署批次，杜绝"push 即全量"。
+3. **第 1 批 pilot**：试点企业主机组执行 `deploy/remote-deploy.sh`（从 OSS 拉制品 → 旧 jar 留 `.bak.<日期>` → systemd 重启 → `curl 127.0.0.1:8080` 健康检查 → `nginx reload`）；当天按 §4.3 全链路验证一单通过，才允许点下一批。
+4. **第 2 批起 prod**：其余企业按主机组分批滚动。腾讯云等异构机器装云效 Agent 后与阿里云机器同流程；不放行出方向 443 的企业回退开发机执行 [`deploy/deploy.sh`](../../deploy/deploy.sh) 人工推包（台账记 `manual-deploy.sh`）。
+5. **版本回写**：部署脚本结尾把 tag + 日期写回台账（§6.1）；异常回滚 = 换回 `.bak.jar` 重启，单机秒级。
+
+> 待办衔接：库结构变更在 Flyway（选型文档 P0-1）落地前，仍需在部署批次中人工按 §3.4 顺序执行增量 SQL——这是当前发版流程唯一的手工例外，Flyway 完成后本条作废。
 
 ### 6.3 备份与恢复
 
@@ -339,9 +362,11 @@ GRANT SELECT, INSERT, UPDATE ON bonded_repair.sdo2_data  TO 'client_<企业>'@'1
 
 | 层 | 手段 |
 |---|---|
-| 站点探活 | 各云免费拨测探 80/443，异常短信/邮件告警 |
+| 站点探活 | 各云免费拨测探 80/443，异常短信/邮件告警；企业数 >5 家后集中到统一面板（选型文档 P1-5） |
 | 主机 | 云监控 CPU/内存/**磁盘**阈值告警（磁盘是首位风险，水位 75% 即按 §2.3 扩容） |
-| 业务健康 | 定期巡检申报看板：**海关状态 10 超时标红 = 客户端机不在线**，电话提醒企业开机 |
+| 版本对账 | 每日自动比对各企业 `/version`（git tag + schema_version），与台账不一致即告警（选型文档 P1-4，待落地） |
+| 备份健康 | `backup-db.sh` 结尾上报"成功+文件大小"，连续 2 天缺报即告警——备份失败不能等到恢复演练才发现 |
+| 业务健康 | 定期巡检联网看板：**海关状态 10 超时标红 = 客户端机不在线**，电话提醒企业开机 |
 | 日志 | journalctl（后端）+ 容器日志（MySQL/Redis）；配 logrotate 防撑爆盘 |
 
 ## 7. 安全基线
@@ -382,5 +407,5 @@ GRANT SELECT, INSERT, UPDATE ON bonded_repair.sdo2_data  TO 'client_<企业>'@'1
 
 | 日期 | 内容 |
 |---|---|
-| 2026-11-29 | 首版：一企一栈模型、页面化开通 SOP、WireGuard 通道与最小权限、代运维运行手册、风险清单 |
 | 2026-11-30 | 并入原 `部署指南.md`（已删除）全部命令细节；新增 §2 云资源选购参数（ECS 规格/数据盘/扩容/自建 vs RDS/周边产品/腾讯云对应）；§3 补齐目录规划、MySQL 监听 WG 网段、外置配置覆盖、完整 SQL 初始化顺序；§4.1 参数表补 `br.query.api.url`、`br.collect.staleHours` 与私钥粘贴格式；§6.3 明确备份目录落 `/data`；§7 更正"环境变量覆盖"表述（代码无 `${ENV}` 占位符，走外置 config 或 relaxed binding）；§8 补磁盘撑满与到期未续费两项风险 |
+| 2026-12-01 | v1.1 按选型文档方案 A 对齐：新增 §3.0 制品来源（服务器不碰 git，jar/dist 走 Flow→OSS）；§3.1 补云效 Agent 出方向 443 规则；§6.1 台账补服务器到期日/接入方式/schema_version；§6.2 升级流程改为"tag→Flow→人工卡点→pilot 灰度→prod 分批→台账回写"，含腾讯云异构与 manual 兜底双通道；§6.4 增版本对账与备份缺报告警，"申报看板"更名"联网看板" |
