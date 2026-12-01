@@ -2,26 +2,26 @@
   <div class="p2">
     <page-header title="入库管理" description="待修货物、维修用料进厂登记：保存后库存增加，并自动向海关申报" :help="{ intro: '入库类型分「待维修货物／维修用料」两种', note: '关闭「联网自动申报」参数时先记账，参数恢复后系统自动补报' }" />
     <el-form :inline="true" :model="queryParams" class="mb8">
-      <el-form-item label="入库单号"><el-input v-model="queryParams.inboundNo" placeholder="模糊查询" clearable style="width: 180px" @keyup.enter="handleQuery" /></el-form-item>
+      <el-form-item label="入库单号"><el-input v-model="queryParams.inboundNo" placeholder="可输入部分单号" clearable style="width: 180px" @keyup.enter="handleQuery" /></el-form-item>
       <el-form-item label="入库业务类型">
-        <el-select v-model="queryParams.busiType" placeholder="全部" clearable multiple collapse-tags style="width: 170px">
+        <el-select v-model="queryParams.busiTypeList" placeholder="全部" clearable multiple collapse-tags style="width: 170px">
           <el-option label="04-待维修货物" value="04" /><el-option label="05-维修用料" value="05" /><el-option label="99-其他" value="99" />
         </el-select>
       </el-form-item>
       <el-form-item label="单据状态">
-        <el-select v-model="queryParams.docStatus" placeholder="全部" clearable multiple collapse-tags style="width: 150px">
+        <el-select v-model="queryParams.docStatusList" placeholder="全部" clearable multiple collapse-tags style="width: 150px">
           <el-option v-for="opt in docStatusOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
       </el-form-item>
       <template v-if="searchExpanded">
         <el-form-item label="关联申报单证类型">
-          <el-select v-model="queryParams.relaCustomsFormType" placeholder="全部" clearable multiple collapse-tags style="width: 190px">
+          <el-select v-model="queryParams.relaCustomsFormTypeList" placeholder="全部" clearable multiple collapse-tags style="width: 190px">
             <el-option label="01-径予放行申明" value="01" /><el-option label="02-公服入库单" value="02" />
             <el-option label="03-报关单" value="03" /><el-option label="05-异常调整" value="05" /><el-option label="99-其他" value="99" />
           </el-select>
         </el-form-item>
         <el-form-item label="海关状态">
-          <el-select v-model="queryParams.customsStatus" placeholder="全部" clearable multiple collapse-tags style="width: 160px">
+          <el-select v-model="queryParams.customsStatusList" placeholder="全部" clearable multiple collapse-tags style="width: 160px">
             <el-option v-for="c in cstOptions" :key="c.value" :label="c.label" :value="c.value" />
           </el-select>
         </el-form-item>
@@ -122,7 +122,7 @@ const relaFormTypeFilters = enumToFilters([
 ])
 const docStatusFilters = enumToFilters(docStatusOptions)
 const customsFilters = enumToFilters(customsStatusMap)
-const queryParams = reactive({ pageNum: 1, pageSize: 10, inboundNo: null, busiType: [], relaCustomsFormType: [], docStatus: [], customsStatus: [] })
+const queryParams = reactive({ pageNum: 1, pageSize: 10, inboundNo: null, busiTypeList: [], relaCustomsFormTypeList: [], docStatusList: [], customsStatusList: [] })
 
 function getList() {
   loading.value = true
@@ -134,9 +134,11 @@ function getList() {
 function handleQuery() { queryParams.pageNum = 1; getList() }
 function onFilterChange(filters) { applyFilterChange(queryParams, filters); handleQuery() }
 function resetQuery() {
-  Object.assign(queryParams, { pageNum: 1, pageSize: 10, inboundNo: null, busiType: [], relaCustomsFormType: [], docStatus: [], customsStatus: [] })
+  // 重置清条件、保留每页条数；顶部多选与表头筛选共用 xxxList，一并清空
+  Object.assign(queryParams, { pageNum: 1, inboundNo: null, busiTypeList: [], relaCustomsFormTypeList: [], docStatusList: [], customsStatusList: [] })
   dateRange.value = []
   tableRef.value?.clearSelection()
+  tableRef.value?.clearFilter()
   selection.value = []
   handleQuery()
 }

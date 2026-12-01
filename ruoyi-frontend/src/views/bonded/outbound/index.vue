@@ -2,25 +2,33 @@
   <div class="p2">
     <page-header title="出库管理" description="修完的货物离厂：复运出境、销毁、退回境内区外，保存后库存减少并自动向海关申报" :help="{ intro: '出库单要填业务单证编号并关联对应海关单证', note: '需海关回执通过才算生效' }" />
     <el-form :inline="true" :model="queryParams" class="mb8">
-      <el-form-item label="出库单号"><el-input v-model="queryParams.outboundNo" placeholder="模糊查询" clearable style="width: 180px" @keyup.enter="handleQuery" /></el-form-item>
+      <el-form-item label="出库单号"><el-input v-model="queryParams.outboundNo" placeholder="可输入部分单号" clearable style="width: 180px" @keyup.enter="handleQuery" /></el-form-item>
       <el-form-item label="业务类型">
-        <el-select v-model="queryParams.busiType" placeholder="全部" clearable multiple collapse-tags style="width: 190px">
+        <el-select v-model="queryParams.busiTypeList" placeholder="全部" clearable multiple collapse-tags style="width: 190px">
           <el-option v-for="t in busiTypes" :key="t.value" :label="t.label" :value="t.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="单据状态">
-        <el-select v-model="queryParams.docStatus" placeholder="全部" clearable multiple collapse-tags style="width: 160px">
+        <el-select v-model="queryParams.docStatusList" placeholder="全部" clearable multiple collapse-tags style="width: 160px">
           <el-option v-for="opt in docStatusOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
       </el-form-item>
-      <el-form-item label="海关状态">
-        <el-select v-model="queryParams.customsStatus" placeholder="全部" clearable multiple collapse-tags style="width: 160px">
-          <el-option v-for="c in cstOptions" :key="c.value" :label="c.label" :value="c.value" />
-        </el-select>
-      </el-form-item>
+      <template v-if="searchExpanded">
+        <el-form-item label="海关状态">
+          <el-select v-model="queryParams.customsStatusList" placeholder="全部" clearable multiple collapse-tags style="width: 160px">
+            <el-option v-for="c in cstOptions" :key="c.value" :label="c.label" :value="c.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="出库时间">
+          <el-date-picker v-model="dateRange" type="daterange" value-format="YYYY-MM-DD" range-separator="-" start-placeholder="开始" end-placeholder="结束" style="width: 240px" />
+        </el-form-item>
+      </template>
       <el-form-item>
         <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
         <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+        <el-button link type="primary" @click="searchExpanded = !searchExpanded">
+          {{ searchExpanded ? '收起' : '展开' }}<el-icon class="el-icon--right"><component :is="searchExpanded ? 'ArrowUp' : 'ArrowDown'" /></el-icon>
+        </el-button>
       </el-form-item>
     </el-form>
     <el-row :gutter="10" class="mb8">
@@ -83,6 +91,7 @@ import BrStatusTag from '../components/BrStatusTag.vue'
 import { cstLabel, customsStatusMap, docStatusOptions, docStatusHelp, customsStatusHelp, outboundBusiTypes as busiTypes, allowedExecTypes, fmtTimeShort, fmtTimeFull, enumToFilters, applyFilterChange, packListQuery, exportFileName } from '@/utils/bonded'
 import DeclareReceiptDialog from '../components/DeclareReceiptDialog.vue'
 import ExcelImportDialog from '@/components/ExcelImportDialog'
+import { addDateRange } from '@/utils/ruoyi'
 import { useMaterialCache } from '@/composables/useMaterialCache'
 const { proxy } = getCurrentInstance()
 const router = useRouter()
@@ -95,20 +104,25 @@ const exportText = computed(() => selection.value.length ? `导出（所选 ${se
 const firstLoading = ref(true)
 // 行内申报按钮联动：按单据状态决定是否显示 变更(2)/作废(3)；首报由保存时自动申报/批量补报承担
 const canExec = (row, t) => allowedExecTypes(row).includes(t)
+const dateRange = ref([])
+const searchExpanded = ref(false)
 const { load: loadMaterialCache, cdOf } = useMaterialCache()
 loadMaterialCache()
 const cstOptions = Object.entries(customsStatusMap).map(([value, v]) => ({ value, label: v.label }))
 const busiTypeFilters = enumToFilters(busiTypes)
 const docStatusFilters = enumToFilters(docStatusOptions)
 const customsFilters = enumToFilters(customsStatusMap)
-const queryParams = reactive({ pageNum: 1, pageSize: 10, outboundNo: null, busiType: [], docStatus: [], customsStatus: [] })
+const queryParams = reactive({ pageNum: 1, pageSize: 10, outboundNo: null, busiTypeList: [], docStatusList: [], customsStatusList: [] })
 
-function getList() { loading.value = true; listOutbound(packListQuery(queryParams)).then(r => { rows.value = r.rows; total.value = r.total; loading.value = false; firstLoading.value = false }) }
+function getList() { loading.value = true; listOutbound(addDateRange(packListQuery(queryParams), dateRange.value, 'OutTime')).then(r => { rows.value = r.rows; total.value = r.total; loading.value = false; firstLoading.value = false }) }
 function handleQuery() { queryParams.pageNum = 1; getList() }
 function onFilterChange(filters) { applyFilterChange(queryParams, filters); handleQuery() }
 function resetQuery() {
-  Object.assign(queryParams, { pageNum: 1, pageSize: 10, outboundNo: null, busiType: [], docStatus: [], customsStatus: [] })
+  // 重置清条件、保留每页条数；顶部多选与表头筛选共用 xxxList，一并清空
+  Object.assign(queryParams, { pageNum: 1, outboundNo: null, busiTypeList: [], docStatusList: [], customsStatusList: [] })
+  dateRange.value = []
   tableRef.value?.clearSelection()
+  tableRef.value?.clearFilter()
   selection.value = []
   handleQuery()
 }
@@ -134,7 +148,7 @@ function handleImport() { importRef.value.open() }
 // 导出（双 sheet：出库单表头 / 出库单明细）：勾选直接下载所选，未勾选先确认再导当前筛选命中的全部
 function handleExport() {
   const ids = selection.value.map(s => s.id)
-  const params = ids.length ? { ids: ids.join(',') } : packListQuery(queryParams)
+  const params = ids.length ? { ids: ids.join(',') } : addDateRange(packListQuery(queryParams), dateRange.value, 'OutTime')
   const run = () => proxy.download('bonded/outbound/export', params, exportFileName('出库单', ids.length))
   if (ids.length) return run()
   if (!total.value) return proxy.$modal.msgError('当前筛选没有可导出的出库单，请调整筛选条件')

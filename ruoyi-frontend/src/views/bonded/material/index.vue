@@ -4,20 +4,23 @@
     <el-card shadow="never" class="mb8">
       <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="90px">
         <el-form-item label="物料编号" prop="materialCd">
-          <el-input v-model="queryParams.materialCd" placeholder="请输入物料编号" clearable style="width: 180px" @keyup.enter="handleQuery" />
+          <el-input v-model="queryParams.materialCd" placeholder="可输入部分编号" clearable style="width: 180px" @keyup.enter="handleQuery" />
         </el-form-item>
         <el-form-item label="物料名称" prop="materialName">
-          <el-input v-model="queryParams.materialName" placeholder="请输入物料名称" clearable style="width: 180px" @keyup.enter="handleQuery" />
+          <el-input v-model="queryParams.materialName" placeholder="可输入部分名称" clearable style="width: 180px" @keyup.enter="handleQuery" />
         </el-form-item>
         <el-form-item label="物料属性" prop="markType">
-          <el-select v-model="queryParams.markType" placeholder="全部" clearable multiple collapse-tags style="width: 220px">
+          <el-select v-model="queryParams.markTypeList" placeholder="全部" clearable multiple collapse-tags style="width: 220px">
             <el-option v-for="d in markTypeOptions" :key="d.value" :label="d.label" :value="d.value" />
           </el-select>
         </el-form-item>
         <el-form-item label="海关状态" prop="customsStatus">
-          <el-select v-model="queryParams.customsStatus" placeholder="全部" clearable multiple collapse-tags style="width: 150px">
+          <el-select v-model="queryParams.customsStatusList" placeholder="全部" clearable multiple collapse-tags style="width: 150px">
             <el-option v-for="(v, k) in customsStatusMap" :key="k" :label="v.label" :value="k" />
           </el-select>
+        </el-form-item>
+        <el-form-item label="创建时间">
+          <el-date-picker v-model="dateRange" type="daterange" value-format="YYYY-MM-DD" range-separator="-" start-placeholder="开始" end-placeholder="结束" style="width: 240px" />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
@@ -105,6 +108,7 @@
 
 <script setup name="Material">
 import { listMaterial, delMaterial, declareMaterial } from '@/api/bonded/material'
+import { addDateRange } from '@/utils/ruoyi'
 import ExcelImportDialog from '@/components/ExcelImportDialog'
 import { customsUnitLabel } from '@/utils/customsUnits'
 import StatusHelp from '../components/StatusHelp.vue'
@@ -144,10 +148,11 @@ const canExec = (row, t) => {
 }
 
 const data = reactive({
-  queryParams: { pageNum: 1, pageSize: 10, materialCd: null, materialName: null, markType: [], customsStatus: [], executeType: [] }
+  queryParams: { pageNum: 1, pageSize: 10, materialCd: null, materialName: null, markTypeList: [], customsStatusList: [], executeTypeList: [] }
 })
 
 const { queryParams } = toRefs(data)
+const dateRange = ref([])
 
 function markLabel(markType) {
   const item = markTypeOptions.find(d => d.value === markType)
@@ -156,7 +161,7 @@ function markLabel(markType) {
 
 function getList() {
   loading.value = true
-  listMaterial(packListQuery(queryParams.value)).then(res => {
+  listMaterial(addDateRange(packListQuery(queryParams.value), dateRange.value, 'CreateTime')).then(res => {
     materialList.value = res.rows
     total.value = res.total
     loading.value = false
@@ -172,8 +177,11 @@ function handleQuery() {
 function onFilterChange(filters) { applyFilterChange(queryParams.value, filters); handleQuery() }
 
 function resetQuery() {
-  Object.assign(queryParams.value, { pageNum: 1, pageSize: 10, materialCd: null, materialName: null, markType: [], customsStatus: [], executeType: [] })
+  // 重置清条件、保留每页条数；顶部多选与表头筛选共用 xxxList，一并清空（含未上检索栏的备案状态等表头项）
+  Object.assign(queryParams.value, { pageNum: 1, materialCd: null, materialName: null, markTypeList: [], customsStatusList: [], executeTypeList: [], gTypeList: [], isBondedList: [], declareStatusList: [] })
+  dateRange.value = []
   tableRef.value?.clearSelection()
+  tableRef.value?.clearFilter()
   selection.value = []
   handleQuery()
 }
@@ -227,7 +235,7 @@ function handleDelete(row) {
 
 function handleExport() {
   const ids = selection.value.map(s => s.id)
-  const params = ids.length ? { ids: ids.join(',') } : packListQuery(queryParams.value)
+  const params = ids.length ? { ids: ids.join(',') } : addDateRange(packListQuery(queryParams.value), dateRange.value, 'CreateTime')
   const run = () => proxy.download('bonded/material/export', params, exportFileName('物料清单', ids.length))
   if (ids.length) return run()
   if (!total.value) return proxy.$modal.msgError('当前筛选没有可导出的物料，请调整筛选条件')

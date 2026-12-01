@@ -2,9 +2,9 @@
   <div class="p2">
     <page-header title="维修工单" description="一票维修任务的归集号：一批待修货物的多次发料、多次收料都挂在同一个工单下" :help="{ intro: '工单号自动生成，录发料/收料单时没填也会自动建单', note: '结案后不能再挂单；工单本身不报海关，海关看的是发料和收料' }" />
     <el-form :inline="true" :model="queryParams" class="mb8">
-      <el-form-item label="工单号"><el-input v-model="queryParams.workNo" placeholder="模糊查询" clearable style="width: 180px" @keyup.enter="handleQuery" /></el-form-item>
+      <el-form-item label="工单号"><el-input v-model="queryParams.workNo" placeholder="可输入部分工单号" clearable style="width: 180px" @keyup.enter="handleQuery" /></el-form-item>
       <el-form-item label="状态">
-        <el-select v-model="queryParams.orderStatus" placeholder="全部" clearable multiple collapse-tags style="width: 160px">
+        <el-select v-model="queryParams.orderStatusList" placeholder="全部" clearable multiple collapse-tags style="width: 160px">
           <el-option v-for="(v, k) in woStatusMap" :key="k" :label="v.label" :value="k" />
         </el-select>
       </el-form-item>
@@ -17,7 +17,7 @@
       <el-col :span="1.5"><el-button type="primary" plain icon="Plus" v-hasPermi="['bonded:wo:add']" @click="handleAdd">新建工单</el-button></el-col>
     </el-row>
     <br-table-skeleton v-if="firstLoading" :rows="6" :cols="8" />
-    <el-table v-else v-loading="loading" :data="rows" @filter-change="onFilterChange">
+    <el-table v-else ref="tableRef" v-loading="loading" :data="rows" @filter-change="onFilterChange">
       <template #empty><br-empty description="暂无工单" action-text="新建工单" @action="handleAdd" /></template>
       <el-table-column label="工单号" prop="workNo" width="160" align="center">
         <template #default="s"><el-link type="primary" :underline="false" @click="handleDetail(s.row)">{{ s.row.workNo }}</el-link></template>
@@ -77,16 +77,19 @@ const router = useRouter()
 const statusFilters = enumToFilters(woStatusMap)
 
 const rows = ref([]); const loading = ref(false); const total = ref(0)
+const tableRef = ref(null)
 // 首次进页显示骨架，之后的查询/翻页沿用表格转圈（避免近即时操作闪烁）
 const firstLoading = ref(true)
-const queryParams = reactive({ pageNum: 1, pageSize: 10, workNo: null, orderStatus: [] })
+const queryParams = reactive({ pageNum: 1, pageSize: 10, workNo: null, orderStatusList: [] })
 function fmt(v) { const n = Number(v); return Number.isFinite(n) && n !== 0 ? parseFloat(n.toFixed(6)) : (n === 0 ? '0' : '-') }
 
 function getList() { loading.value = true; listWorkOrder(packListQuery(queryParams)).then(r => { rows.value = r.rows; total.value = r.total; loading.value = false; firstLoading.value = false }) }
 function handleQuery() { queryParams.pageNum = 1; getList() }
 function onFilterChange(filters) { applyFilterChange(queryParams, filters); handleQuery() }
 function resetQuery() {
-  Object.assign(queryParams, { pageNum: 1, pageSize: 10, workNo: null, orderStatus: [] })
+  // 重置清条件、保留每页条数；状态多选与表头筛选共用 orderStatusList，一并清空
+  Object.assign(queryParams, { pageNum: 1, workNo: null, orderStatusList: [] })
+  tableRef.value?.clearFilter()
   handleQuery()
 }
 

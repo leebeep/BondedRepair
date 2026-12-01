@@ -111,19 +111,22 @@
         <el-input v-model="logQuery.bizNo" clearable placeholder="入库/发料/收料/出库单号" style="width: 190px" @keyup.enter="getLogs" />
       </el-form-item>
       <el-form-item label="预录入编号">
-        <el-input v-model="logQuery.uuid" clearable placeholder="回执预录入编号" style="width: 180px" @keyup.enter="getLogs" />
+        <el-input v-model="logQuery.uuid" clearable placeholder="海关回执编号，可不填完整" style="width: 180px" @keyup.enter="getLogs" />
       </el-form-item>
       <el-form-item label="执行类型">
-        <el-select v-model="logQuery.executeType" clearable multiple collapse-tags placeholder="全部" style="width: 140px">
+        <el-select v-model="logQuery.executeTypeList" clearable multiple collapse-tags placeholder="全部" style="width: 140px">
           <el-option label="备案" value="1" /><el-option label="变更" value="2" /><el-option label="作废" value="3" />
         </el-select>
       </el-form-item>
       <el-form-item label="回执状态">
-        <el-select v-model="logQuery.resultStatus" clearable multiple collapse-tags placeholder="全部" style="width: 170px">
+        <el-select v-model="logQuery.resultStatusList" clearable multiple collapse-tags placeholder="全部" style="width: 170px">
           <el-option v-for="r in resultStatusOptions" :key="r.value" :label="r.label" :value="r.value" />
         </el-select>
       </el-form-item>
-      <el-form-item><el-button type="primary" icon="Search" @click="getLogs">查询</el-button></el-form-item>
+      <el-form-item>
+        <el-button type="primary" icon="Search" @click="getLogs">查询</el-button>
+        <el-button icon="Refresh" @click="resetLogs">重置</el-button>
+      </el-form-item>
     </el-form>
 
     <el-row :gutter="10" class="mb8">
@@ -131,7 +134,7 @@
     </el-row>
 
     <br-table-skeleton v-if="firstLoading" :rows="6" :cols="8" />
-    <el-table v-else v-loading="loading" :data="logs" row-key="id" @filter-change="onFilterChange" @selection-change="s => logSelection = s">
+    <el-table v-else ref="logsTableRef" v-loading="loading" :data="logs" row-key="id" @filter-change="onFilterChange" @selection-change="s => logSelection = s">
       <template #empty><br-empty description="暂无申报记录" /></template>
       <el-table-column type="selection" width="46" align="center" :reserve-selection="true" />
       <el-table-column label="报文类型" prop="bizType" width="100" align="center" column-key="bizType" :filters="bizTypeFilters" />
@@ -197,8 +200,9 @@ const legendOpen = ref(false)
 const logs = ref([]); const loading = ref(false); const logTotal = ref(0)
 // 首次进页显示骨架，之后的查询/翻页沿用表格转圈（避免近即时操作闪烁）
 const firstLoading = ref(true)
-const logQuery = reactive({ pageNum: 1, pageSize: 10, bizType: [], resultStatus: [], bizNo: null, uuid: null, executeType: [] })
+const logQuery = reactive({ pageNum: 1, pageSize: 10, bizTypeList: [], resultStatusList: [], bizNo: null, uuid: null, executeTypeList: [] })
 const logDateRange = ref([])
+const logsTableRef = ref(null)
 // 勾选导出：logSelection 非空只导所选日志，否则导当前筛选命中的全部
 const logSelection = ref([])
 const exportText = computed(() => logSelection.value.length ? `导出（所选 ${logSelection.value.length} 条）` : `导出（全部 ${logTotal.value} 条）`)
@@ -290,6 +294,16 @@ function getLogs() {
 // 表头列筛选（远端）：勾选值写入 logQuery 对应 xxxList，按全量数据过滤
 function onFilterChange(filters) { applyFilterChange(logQuery, filters); logQuery.pageNum = 1; getLogs() }
 
+// 重置清条件、保留每页条数；顶部多选与表头筛选共用 xxxList，一并清空
+function resetLogs() {
+  Object.assign(logQuery, { pageNum: 1, bizTypeList: [], resultStatusList: [], executeTypeList: [], bizNo: null, uuid: null })
+  logDateRange.value = []
+  logsTableRef.value?.clearSelection()
+  logsTableRef.value?.clearFilter()
+  logSelection.value = []
+  getLogs()
+}
+
 // 导出申报日志（单 sheet）：勾选直接下载所选，未勾选先确认再导当前筛选命中的全部
 function handleExport() {
   const ids = logSelection.value.map(s => s.id)
@@ -304,7 +318,7 @@ function handleExport() {
 // 看板联动：点击回执结果状态 → 切到日志清单并按该状态过滤
 function filterLogsByStatus(k) {
   activeTab.value = 'logs'
-  logQuery.resultStatus = [k]
+  logQuery.resultStatusList = [k]
   logQuery.pageNum = 1
   getLogs()
 }

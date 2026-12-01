@@ -254,13 +254,13 @@ export function enumToFilters(source) {
     : Object.entries(source).map(([k, v]) => [k, v.label])
   return entries.map(([value, label]) => ({ text: String(label), value }))
 }
-/** filter-change 统一处理：勾选值写入 queryParams[key + 'List']，未勾选置 null */
+/** filter-change 统一处理：勾选值写入 queryParams[key + 'List']，未勾选置空数组（与顶部多选共用同一键，packListQuery 时空数组不发参） */
 export function applyFilterChange(queryParams, filters) {
   for (const [key, vals] of Object.entries(filters || {})) {
-    queryParams[key + 'List'] = vals && vals.length ? [...vals] : null
+    queryParams[key + 'List'] = vals && vals.length ? [...vals] : []
   }
 }
-/** 发送查询前打包：数组参数折叠为逗号串（Spring 自动转换为 List），空数组置 null */
+/** 发送查询前打包：数组参数（xxxList 多选）折叠为逗号串，由 Spring 绑定为 List；空数组置 null */
 export function packListQuery(params) {
   const q = { ...params }
   for (const k of Object.keys(q)) {

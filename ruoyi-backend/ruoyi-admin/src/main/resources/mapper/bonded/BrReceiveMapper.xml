@@ -37,6 +37,8 @@
         <if test="customsStatus != null and customsStatus != ''">AND r.customs_status = #{customsStatus}</if>
         <if test="docStatusList != null and docStatusList.size() > 0">AND r.doc_status in <foreach collection="docStatusList" item="ds" open="(" separator="," close=")">#{ds}</foreach></if>
         <if test="customsStatusList != null and customsStatusList.size() > 0">AND r.customs_status in <foreach collection="customsStatusList" item="cs" open="(" separator="," close=")">#{cs}</foreach></if>
+        <if test="params.beginReceiveTime != null and params.beginReceiveTime != ''">AND r.receive_time &gt;= #{params.beginReceiveTime}</if>
+        <if test="params.endReceiveTime != null and params.endReceiveTime != ''">AND r.receive_time &lt; date_add(#{params.endReceiveTime}, interval 1 day)</if>
         <if test="ids != null and ids.size() > 0">AND r.id in <foreach collection="ids" item="di" open="(" separator="," close=")">#{di}</foreach></if>
         order by r.id desc
     </select>

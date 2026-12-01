@@ -32,6 +32,8 @@
         <if test="busiTypeList != null and busiTypeList.size() > 0">AND busi_type in <foreach collection="busiTypeList" item="bt" open="(" separator="," close=")">#{bt}</foreach></if>
         <if test="docStatusList != null and docStatusList.size() > 0">AND doc_status in <foreach collection="docStatusList" item="ds" open="(" separator="," close=")">#{ds}</foreach></if>
         <if test="customsStatusList != null and customsStatusList.size() > 0">AND customs_status in <foreach collection="customsStatusList" item="cs" open="(" separator="," close=")">#{cs}</foreach></if>
+        <if test="params.beginOutTime != null and params.beginOutTime != ''">AND in_out_time &gt;= #{params.beginOutTime}</if>
+        <if test="params.endOutTime != null and params.endOutTime != ''">AND in_out_time &lt; date_add(#{params.endOutTime}, interval 1 day)</if>
         <if test="ids != null and ids.size() > 0">AND id in <foreach collection="ids" item="di" open="(" separator="," close=")">#{di}</foreach></if>
         order by id desc
     </select>

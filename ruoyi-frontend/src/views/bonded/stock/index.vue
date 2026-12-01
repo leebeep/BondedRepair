@@ -2,21 +2,26 @@
   <div class="p2">
     <page-header title="库存看板" description="每种物料还剩多少：企业账面数量和海关已确认数量对照着看" :help="{ intro: '海关已确认只统计海关回执「通过」的入库和出库', note: '两边差额就是还没被海关确认的那部分' }" />
     <el-form :inline="true" label-width="80px">
-      <el-form-item label="物料编号"><el-input v-model="queryParams.materialCd" clearable style="width: 140px" @keyup.enter="getList" /></el-form-item>
-      <el-form-item label="物料名称"><el-input v-model="queryParams.materialName" clearable style="width: 150px" @keyup.enter="getList" /></el-form-item>
-      <el-form-item label="规格型号"><el-input v-model="queryParams.gModel" clearable style="width: 130px" @keyup.enter="getList" /></el-form-item>
-      <el-form-item label="HS编码"><el-input v-model="queryParams.codeTs" clearable style="width: 130px" @keyup.enter="getList" /></el-form-item>
-      <el-form-item label="物料属性">
-        <el-select v-model="queryParams.markType" clearable multiple collapse-tags placeholder="全部" style="width: 150px">
-          <el-option v-for="d in markTypes" :key="d.value" :label="d.label" :value="d.value" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="变动时间">
-        <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DD" style="width: 220px" />
-      </el-form-item>
+      <el-form-item label="物料编号"><el-input v-model="queryParams.materialCd" placeholder="可输入部分编号" clearable style="width: 140px" @keyup.enter="getList" /></el-form-item>
+      <el-form-item label="物料名称"><el-input v-model="queryParams.materialName" placeholder="可输入部分名称" clearable style="width: 150px" @keyup.enter="getList" /></el-form-item>
+      <el-form-item label="规格型号"><el-input v-model="queryParams.gModel" placeholder="可输入部分规格" clearable style="width: 130px" @keyup.enter="getList" /></el-form-item>
+      <el-form-item label="HS编码"><el-input v-model="queryParams.codeTs" placeholder="可输入部分HS编码" clearable style="width: 130px" @keyup.enter="getList" /></el-form-item>
+      <template v-if="searchExpanded">
+        <el-form-item label="物料属性">
+          <el-select v-model="queryParams.markTypeList" clearable multiple collapse-tags placeholder="全部" style="width: 150px">
+            <el-option v-for="d in markTypes" :key="d.value" :label="d.label" :value="d.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="变动时间">
+          <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DD" style="width: 220px" />
+        </el-form-item>
+      </template>
       <el-form-item>
         <el-button type="primary" icon="Search" @click="getList">搜索</el-button>
         <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+        <el-button link type="primary" @click="searchExpanded = !searchExpanded">
+          {{ searchExpanded ? '收起' : '展开' }}<el-icon class="el-icon--right"><component :is="searchExpanded ? 'ArrowUp' : 'ArrowDown'" /></el-icon>
+        </el-button>
       </el-form-item>
     </el-form>
     <el-row :gutter="10" class="mb8">
@@ -80,8 +85,9 @@ const { proxy } = getCurrentInstance()
 const rows = ref([]); const loading = ref(false); const total = ref(0)
 // 首次进页显示骨架，之后的查询/翻页沿用表格转圈（避免近即时操作闪烁）
 const firstLoading = ref(true)
-const queryParams = reactive({ pageNum: 1, pageSize: 10, materialCd: null, materialName: null, gModel: null, codeTs: null, markType: [] })
+const queryParams = reactive({ pageNum: 1, pageSize: 10, materialCd: null, materialName: null, gModel: null, codeTs: null, markTypeList: [] })
 const dateRange = ref([])
+const searchExpanded = ref(false)
 // 勾选导出：结存行以物料为维度，故回传 materialIds（后端非空时忽略其它筛选）
 const tableRef = ref(null)
 const selection = ref([])
@@ -96,9 +102,11 @@ function getList() {
 }
 function onFilterChange(filters) { applyFilterChange(queryParams, filters); queryParams.pageNum = 1; getList() }
 function resetQuery() {
-  Object.assign(queryParams, { pageNum: 1, materialCd: null, materialName: null, gModel: null, codeTs: null, markType: [] })
+  // 重置清条件、保留每页条数；顶部多选与表头筛选共用 xxxList，一并清空（含未上检索栏的是否保税表头项）
+  Object.assign(queryParams, { pageNum: 1, materialCd: null, materialName: null, gModel: null, codeTs: null, markTypeList: [], isBondedList: [] })
   dateRange.value = []
   tableRef.value?.clearSelection()
+  tableRef.value?.clearFilter()
   selection.value = []
   getList()
 }
