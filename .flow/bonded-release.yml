@@ -8,7 +8,7 @@
 #           （云效主菜单 → 企业设置 → 服务连接 → 新建"Codeup"，克隆账号授权）
 #   TODO-2  流水线「变量与缓存」里新建加密变量：
 #           OSS_ACCESS_KEY_ID / OSS_ACCESS_KEY_SECRET（RAM 子账号，仅 oss:PutObject on br-release）
-#   TODO-3  OSS_BUCKET / OSS_REGION 按实际 bucket 改（当前约定 bucket=br-release，深圳）
+#   TODO-3  已定案（12-01 实测）：bucket=br-release 建在华南3（广州），endpoint 探测回指 oss-cn-guangzhou
 #
 # ── 说明 ──
 # * 上传用 step: Command + ossutil（语法为官方 Java/Node 构建部署示例已核实的写法）。
@@ -38,11 +38,11 @@ variables:
   - key: OSS_BUCKET
     name: OSS bucket
     type: env
-    value: br-release # TODO-3
+    value: br-release # 已建（私有，匿名 GET 实测 AccessDenied）
   - key: OSS_REGION
     name: OSS 地域
     type: env
-    value: oss-cn-shenzhen # TODO-3
+    value: oss-cn-guangzhou # 实测桶在广州；企业服务器同地域时可把 endpoint 换内网 oss-cn-guangzhou-internal
 
 stages:
   build_stage:
