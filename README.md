@@ -28,7 +28,7 @@
 
 ## 快速开始
 
-本地开发三步：`docker compose up -d` → 按序初始化数据库 → 启动前后端，详见 **[docs/开发环境搭建.md](docs/开发环境搭建.md)**。
+本地开发三步：`docker compose up -d` → 按序初始化数据库 → 启动前后端，详见 **[docs/archive/开发环境搭建.md](docs/archive/开发环境搭建.md)**。
 
 | 用户名 | 密码 | 昵称 | 角色 |
 |---|---|---|---|
@@ -36,16 +36,15 @@
 | manager | admin123 | 仓储经理 | 普通角色（仅维修管理菜单） |
 | entadmin | admin123 | 企业管理员 | 维修管理菜单 + 用户/角色/岗位管理（自助开账号） |
 
-云服务器（阿里云/腾讯云）生产部署：**[docs/manual/部署指南.md](docs/manual/部署指南.md)**，或一键升级脚本 `deploy/deploy.sh`。
+云服务器（阿里云/腾讯云）生产部署：**[docs/manual/运维-部署SOP.md](docs/manual/运维-部署SOP.md)**（含云资源选购参数与单机部署命令），或一键升级脚本 `deploy/deploy.sh`。
 
 ## 文档索引
 
 | 文档 | 内容 |
 |---|---|
-| [docs/业务说明.md](docs/业务说明.md) | 业务流程、六类货物标记、单证申报链路与状态机、库存口径、海关联动 |
-| [docs/开发环境搭建.md](docs/开发环境搭建.md) | 本地开发环境：基础设施、数据库初始化、前后端启动、常见问题 |
-| [docs/manual/部署指南.md](docs/manual/部署指南.md) | 云服务器生产部署：安全组、Docker、systemd、Nginx、HTTPS、备份升级 |
+| [docs/archive/业务说明.md](docs/archive/业务说明.md) | 业务流程、六类货物标记、单证申报链路与状态机、库存口径、海关联动 |
+| [docs/archive/开发环境搭建.md](docs/archive/开发环境搭建.md) | 本地开发环境：基础设施、数据库初始化、前后端启动、常见问题 |
+| [docs/manual/运维-部署SOP.md](docs/manual/运维-部署SOP.md) | 云服务器生产部署与代运维：选购参数、安全组、Docker、systemd、Nginx、HTTPS、WireGuard、备份升级 |
+| [docs/manual/企业-系统使用SOP.md](docs/manual/企业-系统使用SOP.md) | 企业侧操作教程：跟一票保税维修业务走完八步（备案→入库→工单→发料→收料→出库→回执→库存结清），每步配系统实拍截图与自检点，附异常速查、参数、导入导出 |
 | [docs/prd/保税维修工作台PRD-V1.md](docs/prd/保税维修工作台PRD-V1.md) | 产品需求 |
-| [docs/design/保税维修工作台详细设计-V1.md](docs/design/保税维修工作台详细设计-V1.md) | 详细设计 |
-| [docs/design/规范符合性审计-V1.md](docs/design/规范符合性审计-V1.md) | 规范符合性审计 |
-| [docs/全流程测试报告-新能源动力电池模组保税维修-20261128.md](docs/全流程测试报告-新能源动力电池模组保税维修-20261128.md) | 全流程测试报告 |
+| [docs/archive/保税维修工作台详细设计-V1.md](docs/archive/保税维修工作台详细设计-V1.md) | 详细设计 |
