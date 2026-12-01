@@ -1,55 +1,49 @@
 <template>
-  <el-dialog :model-value="modelValue" class="br-dialog" title="回执详情" width="860px" append-to-body destroy-on-close @update:model-value="v => emit('update:modelValue', v)">
-    <el-descriptions :column="2" border size="small" class="mb8">
-      <el-descriptions-item label="业务单据">{{ bizTable }} #{{ bizId }}</el-descriptions-item>
-      <el-descriptions-item label="单号">{{ bizNo || '-' }}</el-descriptions-item>
-    </el-descriptions>
+  <el-dialog :model-value="modelValue" class="br-dialog" :title="dialogTitle" width="860px" append-to-body destroy-on-close @update:model-value="v => emit('update:modelValue', v)">
     <br-table-skeleton v-if="loading && !logs.length" :rows="4" :cols="6" aria-label="申报记录加载中" />
     <br-empty v-else-if="!logs.length" description="该单据暂无申报记录" :image-size="64" />
     <div v-else v-loading="loading" class="log-list">
-      <el-collapse v-model="activeNames">
-        <el-collapse-item v-for="row in logs" :key="row.id" :name="row.id" :class="{ 'log-focus': isFocus(row) }">
-          <template #title>
-            <div class="log-head">
-              <div class="log-line1">
-                <span class="log-execute">{{ executeLabel(row.executeType) }}</span>
-                <span class="log-biz">{{ row.bizType || '-' }}</span>
-                <br-status-tag kind="result" :code="row.resultStatus" size="small" />
-                <span class="log-uuid">{{ row.uuid || '预录入编号未回写' }}</span>
-                <span class="log-time">{{ row.resultTime || row.createTime || '-' }}</span>
+      <div v-if="latest" class="sum">
+        <b>共 {{ logs.length }} 次申报</b>
+        <span class="sep">｜</span>
+        <span>最新结果：<br-status-tag kind="result" :code="latest.resultStatus" /></span>
+        <span class="sep">｜</span>
+        <span>{{ latest.resultTime || latest.createTime || '-' }}</span>
+      </div>
+
+      <div v-for="(row, i) in logs" :key="row.id" class="card" :class="{ 'log-focus': isFocus(row) }">
+        <div class="card-h" role="button" tabindex="0" :aria-expanded="isOpen(row.id)" @click="toggle(row.id)" @keydown.enter.prevent="toggle(row.id)" @keydown.space.prevent="toggle(row.id)">
+          <br-status-tag kind="result" :code="row.resultStatus" />
+          <span class="exe">{{ executeLabel(row.executeType) }}</span>
+          <span class="biz">{{ bizTypeLabel(row.bizType) }}</span>
+          <span v-if="i === 0" class="badge">最新</span>
+          <span class="t">{{ row.resultTime || row.createTime || '-' }}</span>
+          <span class="chev" :class="{ open: isOpen(row.id) }" aria-hidden="true">›</span>
+        </div>
+        <div v-if="!isOpen(row.id)" class="card-s">{{ row.msg || '暂无回执消息' }}</div>
+        <div v-show="isOpen(row.id)" class="card-b">
+          <div class="sec">海关回执</div>
+          <div class="quote" :class="{ bad: isBadResult(row.resultStatus) }">{{ row.msg || '暂无回执消息' }}</div>
+          <div class="sec">申报过程</div>
+          <el-empty v-if="!historyOf(row).length" description="暂无回执记录" :image-size="48" />
+          <div v-else class="tl">
+            <div v-for="(h, j) in historyOf(row)" :key="j" class="tl-i" :class="resultTone(h.resultStatus)">
+              <div class="ts">{{ h.resultTime || '-' }}</div>
+              <div class="tl-row">
+                <br-status-tag v-if="h.resultStatus" kind="result" :code="h.resultStatus" size="small" />
+                <span class="tl-msg">{{ h.msg || '海关已受理，返回预录入编号' }}</span>
               </div>
-              <div class="log-msg-summary">{{ row.msg || '暂无回执消息' }}</div>
-            </div>
-          </template>
-          <div class="log-detail">
-            <div class="detail-block">
-              <div class="detail-title">回执消息</div>
-              <div class="detail-msg">{{ row.msg || '-' }}</div>
-            </div>
-            <div class="detail-block">
-              <div class="detail-title">回执时间线（记录每段回执的来源，历史不覆盖）</div>
-              <el-empty v-if="!historyOf(row).length" description="暂无回执记录" :image-size="48" />
-              <el-timeline v-else class="tl">
-                <el-timeline-item v-for="(h, i) in historyOf(row)" :key="i"
-                  :type="h.resultStatus && h.resultStatus !== '' ? 'success' : 'primary'"
-                  :hollow="!h.resultStatus" :timestamp="h.resultTime || '-'">
-                  <el-tag size="small" :type="h.source === '2' ? 'warning' : 'primary'">{{ sourceLabel(h.source) }}</el-tag>
-                  <span v-if="h.resultStatus" class="tl-result">
-                    <br-status-tag kind="result" :code="h.resultStatus" size="small" />
-                  </span>
-                  <span class="tl-msg">{{ h.msg || (h.resultStatus ? '' : '海关受理，预录入编号回写') }}</span>
-                </el-timeline-item>
-              </el-timeline>
-            </div>
-            <div class="meta">
-              <span class="meta-item"><em>镜像表</em>{{ row.mirrorTable || '-' }}</span>
-              <span class="meta-item"><em>回执来源</em>{{ sourceLabel(row.receiptSource) }}</span>
-              <span class="meta-item"><em>主动查询</em>{{ row.queryCount ? row.queryCount + ' 次' : '-' }}</span>
-              <span class="meta-item"><em>申报时间</em>{{ row.createTime || '-' }}</span>
             </div>
           </div>
-        </el-collapse-item>
-      </el-collapse>
+          <div class="kv">
+            <span><b>预录入编号</b><span class="mono">{{ row.uuid || '待海关受理' }}</span></span>
+            <span><b>申报时间</b>{{ row.createTime || '-' }}</span>
+            <span v-if="row.resultTime"><b>结果时间</b>{{ row.resultTime }}</span>
+            <span><b>结果来源</b>{{ sourceLabel(row.receiptSource) }}</span>
+            <span v-if="row.queryCount"><b>手动查询</b>{{ row.queryCount }} 次</span>
+          </div>
+        </div>
+      </div>
       <div v-if="logs.length >= PAGE_SIZE" class="limit-tip">仅显示最近 {{ PAGE_SIZE }} 条申报记录</div>
     </div>
     <template #footer><el-button @click="emit('update:modelValue', false)">关 闭</el-button></template>
@@ -58,6 +52,7 @@
 
 <script setup name="DeclareReceiptDialog">
 import { listDeclareLog } from '@/api/bonded/biz'
+import { declareBizTypes } from '@/utils/bonded'
 import BrStatusTag from './BrStatusTag.vue'
 
 const props = defineProps({
@@ -72,19 +67,42 @@ const emit = defineEmits(['update:modelValue'])
 const PAGE_SIZE = 50
 const logs = ref([])
 const loading = ref(false)
-const activeNames = ref([])
+const expanded = ref([])
+
+// 单据中文名字段映射（仅展示用，接口仍按 bizTable 查询）
+const BIZ_TABLE_NAMES = {
+  br_inbound: '入库单',
+  br_outbound: '出库单',
+  br_issue: '发料单',
+  br_receive: '收料单',
+  br_work_order: '维修工单',
+  br_material: '物料'
+}
+const docName = computed(() => BIZ_TABLE_NAMES[props.bizTable] || '单据')
+const dialogTitle = computed(() => `海关回执 · ${docName.value} ${props.bizNo || ('#' + (props.bizId ?? '-'))}`)
+const latest = computed(() => logs.value[0])
 
 const isFocus = row => props.focusId != null && String(row.id) === String(props.focusId)
+const isOpen = id => expanded.value.includes(id)
+function toggle(id) {
+  expanded.value = isOpen(id) ? expanded.value.filter(x => x !== id) : [...expanded.value, id]
+}
 
 function executeLabel(v) {
   return { '1': '备案', '2': '变更', '3': '作废' }[v] || v || '-'
+}
+
+// 申报业务类型代码（PTO2 等）→ 中文名，复用 declareBizTypes 既有映射
+function bizTypeLabel(v) {
+  if (!v) return '-'
+  return declareBizTypes.find(o => o.value === v)?.label || v
 }
 
 /** 定位到指定申报记录：展开该条 + 滚动到视口中部；无 focusId 时默认展开最新一条 */
 function locateFocusRow() {
   const target = logs.value.find(isFocus) || logs.value[0]
   if (!target) return
-  activeNames.value = [target.id]
+  expanded.value = [target.id]
   if (props.focusId != null) {
     nextTick(() => {
       document.querySelector('.log-focus')?.scrollIntoView({ block: 'center' })
@@ -92,10 +110,21 @@ function locateFocusRow() {
   }
 }
 
-/** 回执来源文案：1 客户端回写 / 2 主动查询 */
+/** 回执来源文案：1 系统自动采集 / 2 手动查询 */
 function sourceLabel(v) {
   if (!v) return '-'
-  return { '1': '客户端回写', '2': '主动查询' }[v] || '未知来源'
+  return { '1': '系统自动采集', '2': '手动查询' }[v] || '未知来源'
+}
+
+// 退单/失败类结果：回执引用块用红色边
+function isBadResult(c) { return c === '3' || c === 'N' }
+
+// 时间线节点色调：通过=绿、退单/失败=红、转人工=橙、其余=蓝
+function resultTone(c) {
+  if (c === '1' || c === 'Y') return 'ok'
+  if (c === '3' || c === 'N') return 'bad'
+  if (c === '2') return 'warn'
+  return ''
 }
 
 /** 解析 receipt_history JSON 数组（[{source,resultStatus,msg,resultTime}]），失败返回空 */
@@ -130,24 +159,48 @@ watch(() => props.modelValue, v => {
 
 <style scoped>
 .log-list { max-height: 60vh; overflow-y: auto; }
-.log-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; padding-right: 12px; }
-.log-line1 { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.log-execute { font-weight: 600; color: var(--br-text); }
-.log-biz { font-size: 12px; color: var(--br-muted); }
-.log-uuid { font-size: 12px; color: var(--br-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.log-time { margin-left: auto; font-size: 12px; color: var(--br-muted); white-space: nowrap; }
-.log-msg-summary { font-size: 12px; color: var(--br-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.log-detail { padding: 4px 4px 2px 8px; }
-.detail-block { margin-bottom: 12px; }
-.detail-title { font-size: 12px; color: var(--br-muted); margin-bottom: 6px; }
-.detail-msg { font-size: 13px; color: var(--br-text); word-break: break-word; }
-.meta { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; border-top: 1px dashed var(--el-border-color-lighter); padding-top: 8px; }
-.meta-item { color: var(--br-muted); }
-.meta-item em { font-style: normal; color: var(--br-muted); margin-right: 4px; }
-.tl { padding-left: 4px; }
-.tl-result { margin-left: 6px; }
-.tl-msg { margin-left: 6px; font-size: 12px; color: var(--br-muted); word-break: break-word; }
+
+/* 汇总条 */
+.sum { display: flex; align-items: center; gap: 8px; background: var(--el-color-primary-light-9); border: 1px solid var(--el-color-primary-light-8); border-radius: 8px; padding: 9px 14px; font-size: 13px; margin-bottom: 12px; color: var(--br-text); }
+.sum b { color: var(--br-tag-text-primary, var(--el-color-primary)); }
+.sum .sep { color: var(--br-muted); }
+
+/* 记录卡片 */
+.card { border: 1px solid var(--br-border, var(--el-border-color-lighter)); border-radius: 10px; margin-bottom: 10px; overflow: hidden; background: var(--el-bg-color); }
+.card.log-focus { border-color: var(--el-color-primary-light-7); box-shadow: 0 0 0 1px var(--el-color-primary-light-7); }
+.card-h { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; min-width: 0; }
+.card-h .exe { font-size: 13px; font-weight: 600; color: var(--br-text); }
+.card-h .biz { font-size: 12px; color: var(--br-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-h .badge { font-size: 11px; background: var(--el-color-primary); color: var(--el-color-white); border-radius: 4px; padding: 1px 6px; }
+.card-h .t { margin-left: auto; font-size: 12px; color: var(--br-muted); white-space: nowrap; }
+.card-h .chev { font-size: 16px; color: var(--br-muted); transition: transform .2s; display: inline-block; }
+.card-h .chev.open { transform: rotate(90deg); }
+.card-s { padding: 0 14px 10px; font-size: 12px; color: var(--br-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-b { padding: 2px 14px 12px; border-top: 1px dashed var(--el-border-color-lighter); }
+
+/* 分区小标题 */
+.sec { font-size: 12px; font-weight: 600; color: var(--br-text); margin: 12px 0 8px; display: flex; align-items: center; gap: 6px; }
+.sec::before { content: ""; width: 3px; height: 12px; background: var(--el-color-primary); border-radius: 2px; }
+
+/* 回执引用块 */
+.quote { border-left: 3px solid var(--el-color-primary); background: var(--el-color-primary-light-9); border-radius: 0 8px 8px 0; padding: 9px 12px; font-size: 13px; line-height: 1.7; color: var(--br-text); word-break: break-word; }
+.quote.bad { border-left-color: var(--el-color-danger); background: var(--el-color-danger-light-9); }
+
+/* 申报过程时间线 */
+.tl { margin: 0 0 4px 6px; padding-left: 16px; border-left: 2px solid var(--el-border-color-lighter); }
+.tl-i { position: relative; padding: 0 0 12px 10px; }
+.tl-i::before { content: ""; position: absolute; left: -25px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--el-bg-color); border: 2px solid var(--el-color-primary); }
+.tl-i.ok::before { border-color: var(--el-color-success); background: var(--el-color-success); }
+.tl-i.bad::before { border-color: var(--el-color-danger); background: var(--el-color-danger); }
+.tl-i.warn::before { border-color: var(--el-color-warning); background: var(--el-color-warning); }
+.tl-i .ts { font-size: 12px; color: var(--br-muted); margin-bottom: 2px; }
+.tl-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tl-msg { font-size: 12px; color: var(--br-muted); word-break: break-word; }
+
+/* 底部键值条 */
+.kv { display: flex; flex-wrap: wrap; gap: 6px 26px; font-size: 12px; color: var(--br-muted); background: var(--el-fill-color-light); border: 1px solid var(--el-border-color-lighter); border-radius: 8px; padding: 8px 12px; margin-top: 10px; }
+.kv b { font-weight: 600; color: var(--br-text); margin-right: 5px; }
+.kv .mono { font-family: Consolas, Menlo, monospace; }
+
 .limit-tip { margin-top: var(--br-space-2); font-size: 12px; color: var(--br-muted); }
-:deep(.el-collapse-item__header) { align-items: flex-start; height: auto; min-height: 40px; padding-top: 4px; line-height: 1.5; }
-:deep(.el-collapse-item.log-focus > .el-collapse-item__header) { background: var(--el-color-primary-light-9); }
 </style>
