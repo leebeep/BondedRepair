@@ -3,16 +3,16 @@
     <!-- 顶部品牌 -->
     <div class="login-brand">
       <img src="@/assets/logo/logo.png" alt="logo" class="brand-logo" />
-      <span class="brand-name">{{ title }}</span>
+      <span class="brand-name">犀云</span>
     </div>
     <!-- 左侧业务标语 -->
     <div class="login-slogan">
-      <h1>保税维修工作台</h1>
+      <h1>ERP</h1>
       <p>单证备案 · 出入存联动 · 海关申报</p>
     </div>
     <!-- 右侧登录卡片 -->
     <div class="login-panel-wrap">
-      <div class="panel-version">保税维修版V1.0.0</div>
+      <div class="panel-version">生态版·V1.0</div>
       <div class="login-form">
         <h3 class="panel-title">登录</h3>
         <el-form ref="loginRef" :model="loginForm" :rules="loginRules">
@@ -75,7 +75,7 @@
       </div>
     </div>
     <!-- 底部版权 -->
-    <div class="login-footer">Copyright © 2026 {{ title }} · 保税维修工作台</div>
+    <div class="login-footer">Copyright © 2026 犀云ERP</div>
   </div>
 </template>
 
@@ -85,7 +85,6 @@ import Cookies from "js-cookie"
 import { encrypt, decrypt } from "@/utils/jsencrypt"
 import useUserStore from '@/store/modules/user'
 
-const title = import.meta.env.VITE_APP_TITLE
 const userStore = useUserStore()
 const route = useRoute()
 const router = useRouter()
