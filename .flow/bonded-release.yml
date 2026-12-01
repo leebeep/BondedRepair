@@ -9,12 +9,16 @@
 #           OSS_ACCESS_KEY_ID / OSS_ACCESS_KEY_SECRET（RAM 子账号，仅 oss:PutObject on br-release）
 #   TODO-3  已定案（12-01 实测）：bucket=br-release 建在华南3（广州），endpoint 探测回指 oss-cn-guangzhou
 #
-# ── 说明 ──
+# ── 说明（均为流水线实测结论，非文档推断）──
 # * 本版本 Flow 校验器认证：无 JavaBuild/NodeBuild，构建 = SetupJava/SetupNode + Command；
 #   完整合法步骤名枚举见校验器报错（含 OSSUpload/OSSDownload/ArtifactUpload/AddGitTag 等）。
-#   SetupJava/SetupNode 的 with 参数名尚未实测，若校验报错按其点名值修正。
-# * 制品上传暂用 step: Command + ossutil（自证可行）；原生 OSSUpload 步骤存在但 with 字段
-#   未实测，跑通后可在界面配置一次并导出 YAML 替换。
+# * SetupJava 实测不可信：该步 0s 就绿，但下一步 Maven 编译仍报「无效的目标发行版: 17」（12-02），
+#   而 SetupNode（3s）之后的 npm 是正常的。原因未定（容器可能没有 17 而 SetupJava 静默通过），
+#   故 Maven 打包 step 先打印 env / ls /usr/lib/jvm / java -version 自查，再自行定位或 yum 安装 JDK 17，
+#   不依赖 SetupJava。
+# * 制品上传用 step: Command + ossutil v2（v2.4.1）。ossutil v1 1.7.19 的 V1 签名已被 OSS 服务端
+#   拒绝（403 AccessDenied "V1 signature is forbidden"），v2 默认 V4 且必须显式给 --region；
+#   原生 OSSUpload 步骤存在但 with 字段未实测，跑通后可在界面配置一次并导出 YAML 替换。
 # * tag 触发：Flow YAML 的 sources.triggerEvents 不含 git tag 事件，故采用「手动运行 + 填 RELEASE_TAG
 #   变量」模式（在 dev 机 git tag && git push --tags 之后到 Flow 点运行）。
 
@@ -40,7 +44,7 @@ variables:
     value: br-release
   - key: OSS_REGION
     type: String
-    value: oss-cn-guangzhou # 实测桶在广州；企业服务器同地域时可把 endpoint 换内网 oss-cn-guangzhou-internal
+    value: cn-guangzhou # 实测桶在华南3（广州）；ossutil v2 要的是地域 ID，不是 oss-cn-xxx 这种 endpoint 前缀
 
 stages:
   build_stage:
@@ -74,9 +78,34 @@ stages:
             with:
               run: |
                 set -e
-                # 实测（12-01 后端 job）：容器自带 Maven < 3.6.3，而根 pom 钉了 maven-compiler-plugin 3.16.0
+                # ── 1) JDK 17 ──
+                # 实测（12-02 后端 job）：SetupJava 0s 就绿，但本 step 里 javac 仍到不了 17
+                # （「Fatal error compiling: 无效的目标发行版: 17」）。先打印现场，再自行定位，定位不到就 yum 装。
+                echo "JAVA_HOME=${JAVA_HOME:-<未设置>}"
+                env | grep -iE '^(java|jdk)' || true
+                ls -d /usr/lib/jvm/* /opt/taobao/java* 2>/dev/null || true
+                pick_jdk17() {
+                  for d in "${JAVA_HOME:-}" /usr/lib/jvm/*17* /opt/taobao/java* /usr/local/*jdk*17*; do
+                    [ -x "$d/bin/javac" ] || continue
+                    "$d/bin/javac" -version 2>&1 | grep -qE '\b17\.' && { echo "$d"; return 0; }
+                  done
+                  return 1
+                }
+                JDK17="$(pick_jdk17 || true)"
+                if [ -z "$JDK17" ]; then
+                  echo "容器内没有 JDK 17，yum 安装 java-17-openjdk-devel"
+                  yum install -y java-17-openjdk-devel
+                  JDK17="$(pick_jdk17 || true)"
+                fi
+                [ -n "$JDK17" ] || { echo "找不到 JDK 17：请把上面 ls/env 的输出发回来"; exit 1; }
+                export JAVA_HOME="$JDK17"
+                export PATH="$JAVA_HOME/bin:$PATH"
+                java -version
+
+                # ── 2) Maven ──
+                # 实测（12-01）：容器自带 Maven < 3.6.3，而根 pom 钉了 maven-compiler-plugin 3.16.0
                 # （要求 Maven ≥3.6.3）→ PluginIncompatibleException。pom 不动（本地是新版 Maven），
-                # 在流水线里装固定 Maven 3.9.9 并置于 PATH 前。PATH 改动不跨 step，故装+打包同处一个 step。
+                # 这里装固定 Maven 3.9.9。JDK、Maven、打包写同一个 step，导出的 JAVA_HOME/PATH 只在本 step 内有效。
                 MVN_HOME=/root/apache-maven-3.9.9
                 if [ ! -x "$MVN_HOME/bin/mvn" ]; then
                   curl -fsSL -o /tmp/maven.tar.gz https://maven.aliyun.com/repository/public/org/apache/maven/apache-maven/3.9.9/apache-maven-3.9.9-bin.tar.gz \
@@ -85,6 +114,8 @@ stages:
                 fi
                 export PATH="$MVN_HOME/bin:$PATH"
                 mvn -v
+
+                # ── 3) 打包 ──
                 cd ruoyi-backend
                 mvn -B clean package -Dmaven.test.skip=true -Dautoconfig.skip
                 ls -l ruoyi-admin/target/ruoyi-admin.jar
@@ -97,13 +128,18 @@ stages:
                 # 制品附版本清单（升级手册 §4.4：包内附 VERSION）
                 printf 'tag=%s\ncommit=%s\nbuilt=%s\n' "$RELEASE_TAG" "$(git rev-parse HEAD)" "$(date -u +%FT%TZ)" \
                   > ruoyi-backend/ruoyi-admin/target/VERSION-backend.txt
-                curl -fsSL -o /tmp/ossutil.zip https://gosspublic.alicdn.com/ossutil/1.7.19/ossutil-v1.7.19-linux-amd64.zip
-                cd /tmp && unzip -q ossutil.zip && cd -
-                OSSUTIL=/tmp/ossutil-v1.7.19-linux-amd64/ossutil64
-                $OSSUTIL config -e "https://${OSS_REGION}.aliyuncs.com" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" -L CH
-                $OSSUTIL cp ruoyi-backend/ruoyi-admin/target/ruoyi-admin.jar      "oss://$OSS_BUCKET/releases/$RELEASE_TAG/"
-                $OSSUTIL cp ruoyi-backend/ruoyi-admin/target/VERSION-backend.txt  "oss://$OSS_BUCKET/releases/$RELEASE_TAG/"
-                $OSSUTIL ls "oss://$OSS_BUCKET/releases/$RELEASE_TAG/"
+                # 实测（12-02）：ossutil v1 1.7.19 的 V1 签名已被 OSS 服务端拒绝
+                # （403 AccessDenied "V1 signature is forbidden"），换 v2——v2 默认 V4 签名，必须给 --region。
+                curl -fsSL -o /tmp/ossutil.zip https://gosspublic.alicdn.com/ossutil/v2/2.4.1/ossutil-2.4.1-linux-amd64.zip
+                unzip -qo /tmp/ossutil.zip -d /tmp/ossutil
+                OSSUTIL="$(find /tmp/ossutil -type f -name ossutil | head -1)"
+                [ -n "$OSSUTIL" ] || { echo "ossutil.zip 里没找到可执行文件：$(ls -R /tmp/ossutil)"; exit 1; }
+                chmod +x "$OSSUTIL"
+                "$OSSUTIL" cp ruoyi-backend/ruoyi-admin/target/ruoyi-admin.jar     "oss://$OSS_BUCKET/releases/$RELEASE_TAG/" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" --region "$OSS_REGION"
+                "$OSSUTIL" cp ruoyi-backend/ruoyi-admin/target/VERSION-backend.txt "oss://$OSS_BUCKET/releases/$RELEASE_TAG/" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" --region "$OSS_REGION"
+                # ls 只是清单打印：RAM 策略若只给了 PutObject 会在这里 403，不该把整条流水线判红
+                "$OSSUTIL" ls "oss://$OSS_BUCKET/releases/$RELEASE_TAG/" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" --region "$OSS_REGION" \
+                  || echo "（ls 失败可忽略，制品清单去 OSS 控制台 releases/$RELEASE_TAG/ 看）"
 
       frontend_job:
         name: 前端构建并上传
@@ -145,9 +181,12 @@ stages:
                 printf 'tag=%s\ncommit=%s\nbuilt=%s\n' "$RELEASE_TAG" "$(git rev-parse HEAD)" "$(date -u +%FT%TZ)" \
                   > ruoyi-frontend/dist/VERSION-frontend.txt
                 (cd ruoyi-frontend && tar czf dist.tar.gz dist)
-                curl -fsSL -o /tmp/ossutil.zip https://gosspublic.alicdn.com/ossutil/1.7.19/ossutil-v1.7.19-linux-amd64.zip
-                cd /tmp && unzip -q ossutil.zip && cd -
-                OSSUTIL=/tmp/ossutil-v1.7.19-linux-amd64/ossutil64
-                $OSSUTIL config -e "https://${OSS_REGION}.aliyuncs.com" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" -L CH
-                $OSSUTIL cp ruoyi-frontend/dist.tar.gz "oss://$OSS_BUCKET/releases/$RELEASE_TAG/"
-                $OSSUTIL ls "oss://$OSS_BUCKET/releases/$RELEASE_TAG/"
+                curl -fsSL -o /tmp/ossutil.zip https://gosspublic.alicdn.com/ossutil/v2/2.4.1/ossutil-2.4.1-linux-amd64.zip
+                unzip -qo /tmp/ossutil.zip -d /tmp/ossutil
+                OSSUTIL="$(find /tmp/ossutil -type f -name ossutil | head -1)"
+                [ -n "$OSSUTIL" ] || { echo "ossutil.zip 里没找到可执行文件：$(ls -R /tmp/ossutil)"; exit 1; }
+                chmod +x "$OSSUTIL"
+                "$OSSUTIL" cp ruoyi-frontend/dist.tar.gz "oss://$OSS_BUCKET/releases/$RELEASE_TAG/" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" --region "$OSS_REGION"
+                # ls 只是清单打印：RAM 策略若只给了 PutObject 会在这里 403，不该把整条流水线判红
+                "$OSSUTIL" ls "oss://$OSS_BUCKET/releases/$RELEASE_TAG/" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" --region "$OSS_REGION" \
+                  || echo "（ls 失败可忽略，制品清单去 OSS 控制台 releases/$RELEASE_TAG/ 看）"
