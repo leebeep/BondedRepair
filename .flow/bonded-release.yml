@@ -1,0 +1,126 @@
+# 犀云ERP · 保税维修发版流水线（云效 Flow Pipeline-as-Code 草案）
+#
+# 用途：打 tag 后手动触发 → 前端/后端并行构建 → 制品传 OSS（br-release/releases/{tag}/）
+#       各企业服务器从 OSS 拉包升级（见 docs/升级手册.md §4.4）。
+#
+# ── 首次导入 Flow 前需在界面/变量里替换的占位符（全文搜 TODO）──
+#   TODO-1  sources.code_repo.certificate.serviceConnection：代码源服务连接 ID
+#           （云效主菜单 → 企业设置 → 服务连接 → 新建"Codeup"，克隆账号授权）
+#   TODO-2  流水线「变量与缓存」里新建加密变量：
+#           OSS_ACCESS_KEY_ID / OSS_ACCESS_KEY_SECRET（RAM 子账号，仅 oss:PutObject on br-release）
+#   TODO-3  OSS_BUCKET / OSS_REGION 按实际 bucket 改（当前约定 bucket=br-release，深圳）
+#
+# ── 说明 ──
+# * 上传用 step: Command + ossutil（语法为官方 Java/Node 构建部署示例已核实的写法）。
+#   Flow 另有原生"OSS 上传"步骤（走服务连接、免 AK 变量），其 with 字段名官方文档页为 JS 渲染
+#   未能核实——如需改用，请在 UI 配好后点「流水线 → 更多 → 转成 YAML 代码」导出核对后再替换本段。
+# * tag 触发：Flow YAML 的 sources.triggerEvents 不含 git tag 事件，故采用「手动运行 + 填 RELEASE_TAG
+#   变量」模式（在 dev 机 git tag && git push --tags 之后到 Flow 点运行）。
+
+name: bonded-release
+displayName: 保税维修发版（tag → OSS 制品）
+
+sources:
+  code_repo:
+    type: codeup
+    name: BondedRepair
+    endpoint: https://qixingxia-cn-shenzhen.devops.aliyuncs.com/codeup/BondedRepair.git
+    branch: main
+    certificate:
+      type: serviceConnection
+      serviceConnection: TODO-1-代码源服务连接ID
+
+variables:
+  - key: RELEASE_TAG
+    name: 发版 tag
+    type: env
+    value: "" # 运行时手填，如 v1.0.0；下游步骤据此 checkout 并拼 OSS 目录
+  - key: OSS_BUCKET
+    name: OSS bucket
+    type: env
+    value: br-release # TODO-3
+  - key: OSS_REGION
+    name: OSS 地域
+    type: env
+    value: oss-cn-shenzhen # TODO-3
+
+stages:
+  build_stage:
+    name: 构建阶段
+    jobs:
+      backend_job:
+        name: 后端构建并上传
+        steps:
+          switch_tag_step:
+            step: Command
+            name: 切到发版 tag
+            with:
+              run: |
+                set -e
+                [ -n "$RELEASE_TAG" ] || { echo "请先填 RELEASE_TAG 变量"; exit 1; }
+                git fetch --tags --force
+                git checkout "tags/$RELEASE_TAG"
+                echo "构建 commit: $(git rev-parse HEAD)"
+          maven_build_step:
+            step: JavaBuild
+            name: Maven 打包
+            with:
+              run: |
+                set -e
+                cd ruoyi-backend
+                # pom 编译目标 Java 17；若默认 JDK 不符，在界面 JDK 版本选择里切 17 后导出 YAML 固化
+                mvn -B clean package -Dmaven.test.skip=true -Dautoconfig.skip
+                ls -l ruoyi-admin/target/ruoyi-admin.jar
+          oss_upload_step:
+            step: Command
+            name: 上传 jar 到 OSS
+            with:
+              run: |
+                set -e
+                # 制品附版本清单（升级手册 §4.4：包内附 VERSION）
+                printf 'tag=%s\ncommit=%s\nbuilt=%s\n' "$RELEASE_TAG" "$(git rev-parse HEAD)" "$(date -u +%FT%TZ)" \
+                  > ruoyi-backend/ruoyi-admin/target/VERSION-backend.txt
+                curl -fsSL -o /tmp/ossutil.zip https://gosspublic.alicdn.com/ossutil/1.7.19/ossutil-v1.7.19-linux-amd64.zip
+                cd /tmp && unzip -q ossutil.zip && cd -
+                OSSUTIL=/tmp/ossutil-v1.7.19-linux-amd64/ossutil64
+                $OSSUTIL config -e "https://${OSS_REGION}.aliyuncs.com" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" -L CH
+                $OSSUTIL cp ruoyi-backend/ruoyi-admin/target/ruoyi-admin.jar      "oss://$OSS_BUCKET/releases/$RELEASE_TAG/"
+                $OSSUTIL cp ruoyi-backend/ruoyi-admin/target/VERSION-backend.txt  "oss://$OSS_BUCKET/releases/$RELEASE_TAG/"
+                $OSSUTIL ls "oss://$OSS_BUCKET/releases/$RELEASE_TAG/"
+
+      frontend_job:
+        name: 前端构建并上传
+        steps:
+          switch_tag_step:
+            step: Command
+            name: 切到发版 tag
+            with:
+              run: |
+                set -e
+                git fetch --tags --force
+                git checkout "tags/$RELEASE_TAG"
+          node_build_step:
+            step: NodeBuild
+            name: Vite 生产构建
+            with:
+              run: |
+                set -e
+                cd ruoyi-frontend
+                npm ci --registry=https://registry.npmmirror.com
+                npm run build:prod   # 内含 sync:manual，产出 dist/
+                ls dist/index.html
+          oss_upload_step:
+            step: Command
+            name: 打包 dist 并上传 OSS
+            with:
+              run: |
+                set -e
+                printf 'tag=%s\ncommit=%s\nbuilt=%s\n' "$RELEASE_TAG" "$(git rev-parse HEAD)" "$(date -u +%FT%TZ)" \
+                  > ruoyi-frontend/dist/VERSION-frontend.txt
+                (cd ruoyi-frontend && tar czf dist.tar.gz dist)
+                curl -fsSL -o /tmp/ossutil.zip https://gosspublic.alicdn.com/ossutil/1.7.19/ossutil-v1.7.19-linux-amd64.zip
+                cd /tmp && unzip -q ossutil.zip && cd -
+                OSSUTIL=/tmp/ossutil-v1.7.19-linux-amd64/ossutil64
+                $OSSUTIL config -e "https://${OSS_REGION}.aliyuncs.com" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" -L CH
+                $OSSUTIL cp ruoyi-frontend/dist.tar.gz "oss://$OSS_BUCKET/releases/$RELEASE_TAG/"
+                $OSSUTIL ls "oss://$OSS_BUCKET/releases/$RELEASE_TAG/"
