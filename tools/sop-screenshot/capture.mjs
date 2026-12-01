@@ -15,11 +15,11 @@ const VIEWPORT = { width: 1680, height: 1050 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-async function login() {
+async function login(username = 'admin') {
   const res = await fetch(`${API}/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: 'admin', password: 'admin123' }),
+    body: JSON.stringify({ username, password: 'admin123' }),
   })
   const json = await res.json()
   if (!json.token) throw new Error('login failed: ' + JSON.stringify(json))
@@ -42,10 +42,40 @@ async function gotoShot(page, route, name) {
   await shot(page, name)
 }
 
+// 企业管理员（entadmin）视角：开账号一节的两张实拍
+// node tools/sop-screenshot/capture.mjs users 可单独重跑本节
+async function captureUsers(browser) {
+  const token = await login('entadmin')
+  const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 })
+  await ctx.addCookies([{ name: 'Admin-Token', value: token, url: BASE }])
+  const page = await ctx.newPage()
+
+  await page.goto(`${BASE}/system/user`, { waitUntil: 'domcontentloaded' })
+  await settle(page, 1200)
+  // entadmin 仍是初始密码，会弹"安全提示"要求改密——按掉再拍
+  if (await page.locator('.el-overlay-message-box').count()) {
+    await page.keyboard.press('Escape')
+    await sleep(500)
+  }
+  await shot(page, '00b-用户管理')
+  await page.getByRole('button', { name: /新\s*增/ }).first().click()
+  await page.waitForSelector('.el-dialog:visible', { timeout: 8000 })
+  await sleep(600)
+  await page.screenshot({ path: path.join(OUT, '00c-新增用户.png') })
+  console.log('captured 00c-新增用户')
+  await ctx.close()
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true })
-  const token = await login()
   const browser = await chromium.launch()
+  if (process.argv[2] === 'users') {
+    await captureUsers(browser)
+    await browser.close()
+    console.log('done ->', OUT)
+    return
+  }
+  const token = await login()
   const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 })
   await ctx.addCookies([{ name: 'Admin-Token', value: token, url: BASE }])
   const page = await ctx.newPage()
@@ -105,6 +135,9 @@ async function main() {
 
   // 附录
   await gotoShot(page, '/system/config', '12-参数设置')
+  await page.context().close()
+
+  await captureUsers(browser)
 
   await browser.close()
   console.log('done ->', OUT)

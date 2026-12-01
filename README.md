@@ -45,6 +45,6 @@
 | [docs/archive/业务说明.md](docs/archive/业务说明.md) | 业务流程、六类货物标记、单证申报链路与状态机、库存口径、海关联动 |
 | [docs/archive/开发环境搭建.md](docs/archive/开发环境搭建.md) | 本地开发环境：基础设施、数据库初始化、前后端启动、常见问题 |
 | [docs/manual/运维-部署SOP.md](docs/manual/运维-部署SOP.md) | 云服务器生产部署与代运维：选购参数、安全组、Docker、systemd、Nginx、HTTPS、WireGuard、备份升级 |
-| [docs/manual/企业-系统使用SOP.md](docs/manual/企业-系统使用SOP.md) | 企业侧操作教程：跟一票保税维修业务走完八步（备案→入库→工单→发料→收料→出库→回执→库存结清），每步配系统实拍截图与自检点，附异常速查、参数、导入导出 |
+| [docs/manual/企业-系统使用SOP.md](docs/manual/企业-系统使用SOP.md) | 企业侧操作教程：跟一票保税维修业务走完八步（备案→入库→工单→发料→收料→出库→回执→库存结清），含开账号准备、每步系统实拍截图与自检点，附参数、导入导出、异常速查 |
 | [docs/prd/保税维修工作台PRD-V1.md](docs/prd/保税维修工作台PRD-V1.md) | 产品需求 |
 | [docs/archive/保税维修工作台详细设计-V1.md](docs/archive/保税维修工作台详细设计-V1.md) | 详细设计 |
