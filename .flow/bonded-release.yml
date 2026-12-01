@@ -47,7 +47,10 @@ stages:
     jobs:
       backend_job:
         name: 后端构建并上传
-        runsOn: public/cn-beijing
+        # 校验器实测：runsOn 必须对象式，group 只认 public/cn-hangzhou
+        runsOn:
+          group: public/cn-hangzhou
+          container: build-steps-public-registry.cn-beijing.cr.aliyuncs.com/build-steps/alinux3:latest
         steps:
           switch_tag_step:
             step: Command
@@ -88,7 +91,9 @@ stages:
 
       frontend_job:
         name: 前端构建并上传
-        runsOn: public/cn-beijing
+        runsOn:
+          group: public/cn-hangzhou
+          container: build-steps-public-registry.cn-beijing.cr.aliyuncs.com/build-steps/alinux3:latest
         steps:
           switch_tag_step:
             step: Command
