@@ -47,6 +47,8 @@ import DictTag from '@/components/DictTag'
 import BrTableSkeleton from '@/components/BrTableSkeleton'
 import BrEmpty from '@/components/BrEmpty'
 import BrPageHeader from '@/components/PageHeader'
+// 被 ellipsis 裁尾的单元格：复制时自动补全为完整值（展示层零改动）
+import { installCopyFullCell } from '@/composables/useCopyFullCell'
 
 const app = createApp(App)
 
@@ -87,5 +89,7 @@ app.use(ElementPlus, {
   // 支持 large、default、small
   size: Cookies.get('size') || 'default'
 })
+
+installCopyFullCell()
 
 app.mount('#app')
