@@ -1,18 +1,33 @@
 #!/usr/bin/env bash
-# 数据库备份（在云服务器上执行）：每日全量 mysqldump | gzip，保留 7 份
-# 计划任务（crontab -e）：30 18 * * * /opt/bonded/deploy/backup-db.sh >> /data/backup/backup.log 2>&1
+# 数据库备份（在云服务器上执行）：每日全量 mysqldump | gzip，盘内保留 7 份，可选推一份到本企业 OSS
+# 计划任务（crontab -e）：30 18 * * * bash /opt/bonded/deploy/backup-db.sh >> /data/backup/backup.log 2>&1
+#   用 bash 起而非依赖执行位：制品经 git/OSS 上传后是 644，写成可执行调用会 permission denied，
+#   而 cron 的失败只落进 backup.log，等于天天没备份还不报错
 #   收工后跑，把当天申报与回执一起带上；低写入系统每日一次足够，加频率只会成倍复制同一份数据
 # 注意：备份目录与数据库在同一块系统盘，本脚本只是"盘内副本"。
-#   离机副本靠 ECS 快照（§2.1）+ 每周把 /data/backup 最新一份下载到运维机（§6.3）
+#   离机副本靠本企业 OSS（下面 OSS_* 配置）+ ECS 快照（§2.1）+ 季度演练时人工归档到运维机（§6.3）
+# 企业差异写在同目录 backup.conf（不入库，每台各一份）：OSS_BUCKET / OSS_ENDPOINT / OSS_PREFIX
 set -euo pipefail
 
-BACKUP_DIR=/data/backup
-KEEP_DAYS=7
-CONTAINER=br-mysql
-MYSQL_USER=root
-MYSQL_PASS=br_root_2026          # 生产环境修改后同步修改此处
-DB=bonded_repair
-MIN_SIZE_KB=8                    # 绝对下限，只拦"空 gz"；真正的截断靠下面的相对阈值
+# 企业差异写 backup.conf（不入库，每台一份），下面的默认值都能被它覆盖
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+[[ -f "${SCRIPT_DIR}/backup.conf" ]] && source "${SCRIPT_DIR}/backup.conf"
+
+BACKUP_DIR="${BACKUP_DIR:-/data/backup}"
+KEEP_DAYS="${KEEP_DAYS:-7}"
+CONTAINER="${CONTAINER:-br-mysql}"
+MYSQL_USER="${MYSQL_USER:-root}"
+MYSQL_PASS="${MYSQL_PASS:-br_root_2026}"   # 生产改密码后同步写进 backup.conf，不要改本文件
+DB="${DB:-bonded_repair}"
+MIN_SIZE_KB="${MIN_SIZE_KB:-8}"            # 绝对下限，只拦"空 gz"；真正的截断靠下面的相对阈值
+
+# ---- 离机副本：本企业自购 OSS（不配就跳过，只留盘内副本）----
+# bucket 由该企业自己账号下的 OSS 出，必须与本机 ECS 同地域，否则只能走公网 Endpoint 并产生流量费
+# 凭据优先用 ECS 实例 RAM 角色（AK/SK 不落盘）；跨账号场景在企业 bucket 上配 Bucket Policy，别发长期 AK 给运维
+OSS_BUCKET="${OSS_BUCKET:-}"
+OSS_ENDPOINT="${OSS_ENDPOINT:-}"
+OSS_PREFIX="${OSS_PREFIX:-${DB}}"   # 对象键前缀，默认按库名归档
+OSSUTIL="${OSSUTIL:-ossutil}"
 
 # 只排"运行日志"与可重建物。以下看似日志但属业务凭据，绝不排除：
 #   br_declare_log（uuid/result_status/receipt_history 回执链，海关对账唯一凭据）
@@ -70,5 +85,27 @@ fi
 mv "${TMP}" "${FILE}"
 find "${BACKUP_DIR}" -name "${DB}_*.sql.gz" -mtime +"${KEEP_DAYS}" -delete
 
+# ---- 离机副本：推一份到本企业 OSS ----
+# 只上传、绝不删 OSS 上的历史文件：上面的 KEEP_DAYS 只清盘内目录。留存与转归档由 bucket 生命周期规则负责，
+# 这样将来谁把 KEEP_DAYS 改小或脚本出 bug，也不会顺手清掉唯一的机外副本
+OSS_NOTE="未配置 OSS（仅盘内副本）"
+if [[ -n "${OSS_BUCKET}" && -z "${OSS_ENDPOINT}" ]] || [[ -z "${OSS_BUCKET}" && -n "${OSS_ENDPOINT}" ]]; then
+  # 只填一半时绝不能静默跳过：那正好是"日志里天天报成功、其实从没离机"的形态
+  OSS_NOTE="警告：OSS 配置不完整（bucket=${OSS_BUCKET:-空} endpoint=${OSS_ENDPOINT:-空}），本次未推送"
+elif [[ -n "${OSS_BUCKET}" && -n "${OSS_ENDPOINT}" ]]; then
+  OSS_KEY="oss://${OSS_BUCKET}/${OSS_PREFIX}/${DB}_${STAMP}.sql.gz"
+  LOCAL_BYTES=$(stat -c %s "${FILE}")
+  if "${OSSUTIL}" cp -f --endpoint="${OSS_ENDPOINT}" "${FILE}" "${OSS_KEY}" >/dev/null 2>&1; then
+    REMOTE_BYTES=$("${OSSUTIL}" stat --endpoint="${OSS_ENDPOINT}" "${OSS_KEY}" 2>/dev/null | grep -i 'Content-Length' | tr -dc '0-9' || true)
+    if [[ "${REMOTE_BYTES}" == "${LOCAL_BYTES}" ]]; then
+      OSS_NOTE="已推送 ${OSS_KEY}（${LOCAL_BYTES}B 与本地一致）"
+    else
+      OSS_NOTE="警告：OSS 上对象大小 ${REMOTE_BYTES:-读不到} 与本地 ${LOCAL_BYTES} 不一致，请人工确认"
+    fi
+  else
+    OSS_NOTE="警告：OSS 推送失败（盘内副本仍可用）。连续两天这条要查凭据/生命周期/流量，别当成网络抖动"
+  fi
+fi
+
 echo "[$(date '+%F %T')] 备份成功：${FILE}（${SIZE_KB}KB，库约 ${DB_SIZE_MB}MB，已排除 ${#IGNORE_TABLES[@]} 张运行日志表；该盘剩余 $((FREE_KB / 1024))MB）"
-echo "[$(date '+%F %T')] 提醒：本文件仍在服务器盘上，按 §6.3 需每周下载一份到运维机"
+echo "[$(date '+%F %T')] 离机副本：${OSS_NOTE}"

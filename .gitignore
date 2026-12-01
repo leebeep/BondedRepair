@@ -52,3 +52,6 @@ $RECYCLE.BIN/
 *.bak
 *.swp
 *~
+
+# 每企业差异配置（OSS bucket/endpoint、MYSQL_PASS 覆盖），只在服务器上存在，绝不入库
+deploy/backup.conf
