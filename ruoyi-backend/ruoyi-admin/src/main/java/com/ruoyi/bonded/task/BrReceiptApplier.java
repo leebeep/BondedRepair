@@ -57,12 +57,37 @@ public class BrReceiptApplier
     @Autowired private com.ruoyi.bonded.service.BrWorkOrderService workOrderService;
 
     /**
-     * 受理回执（镜像行已回写 uuid、结果未到）：回填 last_uuid 并把海关状态推进到 20 已同步海关。
+     * 回执幂等串行化：对申报日志行加行锁并返回库内最新快照。
+     * 轮询与主动查询并发 apply 同一日志时，后到者在这里阻塞，醒来看到的就是先落库的结果，据此跳过。
+     * 日志已被删除则返回 null，调用方直接放弃本次落库。
+     */
+    private BrDeclareLog lockForIdempotent(BrDeclareLog log)
+    {
+        BrDeclareLog fresh = declareLogMapper.selectByIdForUpdate(log.getId());
+        if (fresh == null)
+        {
+            logger.warn("申报日志已不存在，跳过回执落库 logId={}", log.getId());
+        }
+        return fresh;
+    }
+
+    /** 受理回执（镜像行已回写 uuid、结果未到）：回填 last_uuid 并把海关状态推进到 20 已同步海关。
      * 物料 declare_status 置 1（作废在途同样置 1，挡住并发变更/作废）；单据 doc_status 置 03（03+20 在途锁定编辑）。
      */
     @Transactional(rollbackFor = Exception.class)
     public void applyAccepted(BrDeclareLog log, String uuid)
     {
+        log = lockForIdempotent(log);
+        if (log == null)
+        {
+            return;
+        }
+        // 本次受理已落库（uuid 一致且已置 1）或结果回执先到，均跳过，避免把状态倒退回 20
+        if ("2".equals(log.getSyncFlag()) || StringUtils.isNotEmpty(log.getResultStatus())
+                || (uuid != null && uuid.equals(log.getUuid()) && "1".equals(log.getSyncFlag())))
+        {
+            return;
+        }
         String bizType = log.getBizType();
         switch (bizType)
         {
@@ -100,6 +125,23 @@ public class BrReceiptApplier
     @Transactional(rollbackFor = Exception.class)
     public String applyResult(BrDeclareLog log, String uuid, String resultStatus, String msg, Date resultTime, String source)
     {
+        log = lockForIdempotent(log);
+        if (log == null)
+        {
+            return null;
+        }
+        // 终态已关闸：不再回写（轮询与主动查询可能同时命中同一 uuid）
+        if ("2".equals(log.getSyncFlag()))
+        {
+            logger.info("申报日志已终态，跳过重复回执 logId={} bizId={} result={}", log.getId(), log.getBizId(), resultStatus);
+            return null;
+        }
+        // 同一结果已落库（另一通道先 apply）：跳过，防作废回执双份冲销台账
+        if (StringUtils.isNotEmpty(log.getResultStatus()) && log.getResultStatus().equals(resultStatus))
+        {
+            logger.info("相同结果回执已处理过，跳过重复落库 logId={} bizId={} result={}", log.getId(), log.getBizId(), resultStatus);
+            return null;
+        }
         String bizType = log.getBizType();
         String execType = log.getExecuteType();
         String customs;
@@ -185,7 +227,8 @@ public class BrReceiptApplier
         updater.update(log.getBizId(), uuid, docStatus, customs, execType);
         if ("07".equals(docStatus))
         {
-            ledgerService.reverseDoc(bizTable, log.getBizId());
+            // 作废是海关权威结果：冲销不能被负库存闸挡住导致整笔回执回滚、轮询无限重试
+            ledgerService.forceReverseDoc(bizTable, log.getBizId());
             refreshRelatedWorkOrders(bizTable, log.getBizId());
         }
         return customs;

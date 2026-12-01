@@ -40,4 +40,10 @@ public interface BrOutboundMapper
     public int updateDeclareResult(@Param("id") Long id, @Param("uuid") String uuid,
             @Param("docStatus") String docStatus, @Param("customsStatus") String customsStatus,
             @Param("executeType") String executeType);
+
+    /** 审核抢占：doc_status 仍为 from 才置 03，返回 0 表示并发审核已抢占（防二次入账） */
+    public int claimAudit(@Param("id") Long id, @Param("fromDocStatus") String fromDocStatus);
+
+    /** 申报抢占：customs_status 仍为 from 才置 10，返回 0 表示并发申报已抢占 */
+    public int claimDeclare(@Param("id") Long id, @Param("fromCustomsStatus") String fromCustomsStatus);
 }

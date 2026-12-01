@@ -15,6 +15,9 @@ public interface BrDeclareLogMapper
 
     public int updateReceipt(BrDeclareLog log);
 
+    /** 行锁读取申报日志（回执幂等：串行化轮询与主动查询的并发 apply，防双份冲销） */
+    public BrDeclareLog selectByIdForUpdate(@Param("id") Long id);
+
     /** 按报文类型+uuid 定位申报日志（主动查询记账用） */
     public BrDeclareLog selectLogByUuid(@Param("bizType") String bizType, @Param("uuid") String uuid);
 

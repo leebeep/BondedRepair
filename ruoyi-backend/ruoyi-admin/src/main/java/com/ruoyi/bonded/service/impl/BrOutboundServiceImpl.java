@@ -193,6 +193,11 @@ public class BrOutboundServiceImpl implements IBrOutboundService
         {
             throw new ServiceException("出库单当前状态不可审核");
         }
+        // 并发抢占：doc_status 未被他人推进才生效，防双击/并发审核重复扣账
+        if (outboundMapper.claimAudit(id, h.getDocStatus()) == 0)
+        {
+            throw new ServiceException("出库单【" + h.getOutboundNo() + "】状态已变更（可能正在被并发审核），请刷新后重试");
+        }
         // 退单(06)重审：先冲销原 OUT 流水（数量取反），再按当前明细重新记账，避免重复扣减库存
         if ("06".equals(h.getDocStatus()))
         {
@@ -268,6 +273,11 @@ public class BrOutboundServiceImpl implements IBrOutboundService
             if ("3".equals(t) && !"03".equals(h.getDocStatus()) && !"05".equals(h.getDocStatus()) && !"06".equals(h.getDocStatus()))
             {
                 throw new ServiceException("出库单仅申报中/申报通过/退单状态可作废");
+            }
+            // 并发抢占：customs_status 未被他人推进才进入申报，防并发重复写镜像与申报日志
+            if (outboundMapper.claimDeclare(id, h.getCustomsStatus()) == 0)
+            {
+                throw new ServiceException("出库单【" + h.getOutboundNo() + "】状态已变更（可能正在被并发申报），请刷新后重试");
             }
             // 变更/作废（executeType=2/3）必须携带原预录入编号（规范 §2.2.x）
             String lastUuid = "1".equals(t) ? null : h.getLastUuid();

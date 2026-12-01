@@ -216,6 +216,11 @@ public class BrMaterialServiceImpl implements IBrMaterialService
                 throw new ServiceException("物料 id=" + id + " 不存在");
             }
             checkDeclareAllowed(material, executeType);
+            // 并发抢占：declare_status 未被他人推进才进入申报，防并发重复写 EPD101 镜像行
+            if (materialMapper.claimDeclare(id, material.getDeclareStatus()) == 0)
+            {
+                throw new ServiceException("物料【" + material.getMaterialName() + "】状态已变更（可能正在被并发申报），请刷新后重试");
+            }
             // 公服已受理建档（有预录入编号）的退单物料，重报自动升级为变更口径并携带原编号，避免公服判"物料已存在"
             String exec = executeType;
             if ("1".equals(exec) && StringUtils.isNotEmpty(material.getUuid()))

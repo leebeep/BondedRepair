@@ -29,6 +29,9 @@ public interface BrMaterialMapper
             @Param("declareStatus") String declareStatus, @Param("customsStatus") String customsStatus,
             @Param("executeType") String executeType);
 
+    /** 申报抢占：declare_status 仍为 from 才置 1，返回 0 表示并发申报已抢占（防 EPD101 重复备案行） */
+    public int claimDeclare(@Param("id") Long id, @Param("fromDeclareStatus") String fromDeclareStatus);
+
     /** 采集超时：待采集超 24 小时置 90 */
 
     /** 按前缀查最大物料编号（自动编号流水用） */

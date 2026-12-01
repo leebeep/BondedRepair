@@ -6,7 +6,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.bonded.domain.BrDeclareLog;
 import com.ruoyi.bonded.domain.Epd101Data;
 import com.ruoyi.bonded.domain.Mso2Data;
@@ -59,7 +58,7 @@ public class BrReceiptPollTask
         }
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    /** 单条日志的回执处理：poll 内直接调用（自调用不走代理），事务边界在 BrReceiptApplier 的各落库方法上 */
     public void receiveReceipt(BrDeclareLog decl)
     {
         String bizType = decl.getBizType();

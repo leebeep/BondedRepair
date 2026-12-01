@@ -124,6 +124,12 @@
         where id = #{id}
     </update>
 
+    <!-- 申报抢占：条件推进 declare_status=1，0 行=并发申报/审核中，防 EPD101 重复备案行 -->
+    <update id="claimDeclare">
+        update br_material set declare_status = '1', update_time = sysdate()
+        where id = #{id} and del_flag = '0' and declare_status <![CDATA[<=>]]> #{fromDeclareStatus}
+    </update>
+
     <delete id="deleteBrMaterialByIds">
         update br_material set del_flag = '2' where id in
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>

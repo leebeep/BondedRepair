@@ -62,11 +62,15 @@ public class BrWorkOrderService
         return workOrderMapper.selectByWorkNo(workNo);
     }
 
-    /** 按工单号取工单，不存在则报错（工单先行：发料/收料必须选择已创建的工单） */
+    /** 按工单号取工单并校验可挂单（工单先行：发料/收料必须选择已创建的工单；05 已结案后禁止再挂新单） */
     public BrWorkOrder requireByWorkNo(String workNo)
     {
         BrWorkOrder wo = findByWorkNo(workNo);
         if (wo == null) { throw new ServiceException("维修工单【" + workNo + "】不存在，请先在 维修工单 页面创建"); }
+        if ("05".equals(wo.getOrderStatus()))
+        {
+            throw new ServiceException("维修工单【" + workNo + "】已结案，不可再关联发料/收料");
+        }
         return wo;
     }
 
@@ -240,7 +244,7 @@ public class BrWorkOrderService
 
     /**
      * 出清校验：工单须出区收料（5/a/1/7/8/9，余料 6 结转除外）全部出库（03/05）→ 转 04 已出清；
-     * 已出清/已结案不回退。
+     * 出库单作废冲账后出清不再成立，04 回退重建为实际状态（01/02/03）；05 已结案永不降级。
      */
     @Transactional(rollbackFor = Exception.class)
     public void refreshOutClearStatus(Long workOrderId)
@@ -248,12 +252,12 @@ public class BrWorkOrderService
         BrWorkOrder wo = workOrderMapper.selectById(workOrderId);
         if (wo == null) { return; }
         String st = wo.getOrderStatus();
-        if ("04".equals(st) || "05".equals(st)) { return; }
+        if ("05".equals(st)) { return; }
         BigDecimal toClear = workOrderMapper.sumToClearQty(wo.getWorkNo());
         BigDecimal out = workOrderMapper.sumOutboundQty(wo.getWorkNo());
         if (toClear.compareTo(BigDecimal.ZERO) > 0 && out.compareTo(toClear) >= 0)
         {
-            workOrderMapper.updateOrderStatus(workOrderId, "04");
+            if (!"04".equals(st)) { workOrderMapper.updateOrderStatus(workOrderId, "04"); }
         }
         else if ("04".equals(st))
         {

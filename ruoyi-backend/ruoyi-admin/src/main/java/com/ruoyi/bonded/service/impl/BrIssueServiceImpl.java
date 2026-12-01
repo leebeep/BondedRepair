@@ -207,6 +207,11 @@ public class BrIssueServiceImpl implements IBrIssueService
         {
             throw new ServiceException("发料单【" + h.getIssueNo() + "】当前状态不可审核");
         }
+        // 并发抢占：doc_status 未被他人推进才生效，防双击/并发审核重复记账
+        if (issueMapper.claimAudit(id, h.getDocStatus()) == 0)
+        {
+            throw new ServiceException("发料单【" + h.getIssueNo() + "】状态已变更（可能正在被并发审核），请刷新后重试");
+        }
         // 退单(06)重审：先冲销原 ISSUE 流水（数量取反），再按当前明细重新记账，避免重复入账
         if ("06".equals(h.getDocStatus()))
         {
@@ -274,6 +279,11 @@ public class BrIssueServiceImpl implements IBrIssueService
             if ("3".equals(t) && !"03".equals(h.getDocStatus()) && !"05".equals(h.getDocStatus()) && !"06".equals(h.getDocStatus()))
             {
                 throw new ServiceException("发料单【" + h.getIssueNo() + "】仅申报中/申报通过/退单状态可作废");
+            }
+            // 并发抢占：customs_status 未被他人推进才进入申报，防并发重复写镜像与申报日志
+            if (issueMapper.claimDeclare(id, h.getCustomsStatus()) == 0)
+            {
+                throw new ServiceException("发料单【" + h.getIssueNo() + "】状态已变更（可能正在被并发申报），请刷新后重试");
             }
             // 变更/作废（executeType=2/3）必须携带原预录入编号（规范 §2.2.x）
             String lastUuid = "1".equals(t) ? null : h.getLastUuid();

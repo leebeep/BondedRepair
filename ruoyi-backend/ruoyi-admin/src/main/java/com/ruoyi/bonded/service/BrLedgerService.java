@@ -32,9 +32,17 @@ public class BrLedgerService
     public void record(Long materialId, String markType, String bizType, String bizTable, Long bizId, String bizNo,
                        String goodsSourceType, String goodsSourceNo, String workNo, String batchNo, BigDecimal qty)
     {
+        recordInternal(materialId, markType, bizType, bizTable, bizId, bizNo,
+                goodsSourceType, goodsSourceNo, workNo, batchNo, qty, false);
+    }
+
+    private void recordInternal(Long materialId, String markType, String bizType, String bizTable, Long bizId, String bizNo,
+                       String goodsSourceType, String goodsSourceNo, String workNo, String batchNo, BigDecimal qty,
+                       boolean allowNegative)
+    {
         stockMapper.upsertQty(materialId, markType, qty);
         BigDecimal balance = stockMapper.selectQty(materialId);
-        if (balance == null || balance.signum() < 0)
+        if ((balance == null || balance.signum() < 0) && !allowNegative)
         {
             // 抛出后整个事务回滚，库存 upsert 一并撤销
             throw new ServiceException("物料库存不足：materialId=" + materialId + " 本次变动 " + qty + "，结存将为 " + balance);
@@ -77,9 +85,25 @@ public class BrLedgerService
         List<BrStockLedger> rows = ledgerMapper.selectByBiz(bizTable, bizId);
         for (BrStockLedger r : rows)
         {
-            record(r.getMaterialId(), r.getMarkType(), r.getBizType(), bizTable, bizId,
+            recordInternal(r.getMaterialId(), r.getMarkType(), r.getBizType(), bizTable, bizId,
                     r.getBizNo() + "-R", r.getGoodsSourceType(), r.getGoodsSourceNo(),
-                    r.getWorkNo(), r.getBatchNo(), r.getQty().negate());
+                    r.getWorkNo(), r.getBatchNo(), r.getQty().negate(), false);
+        }
+    }
+
+    /**
+     * 作废回执专用冲销：允许结存转负。
+     * 海关已作废是权威结果，若被负库存总闸挡住，回执落库事务反复回滚、轮询无限重试，单据永远卡在在途；
+     * 负结存保留在库存表中作为对账信号，由人工排查后续领用来源。
+     */
+    public void forceReverseDoc(String bizTable, Long bizId)
+    {
+        List<BrStockLedger> rows = ledgerMapper.selectByBiz(bizTable, bizId);
+        for (BrStockLedger r : rows)
+        {
+            recordInternal(r.getMaterialId(), r.getMarkType(), r.getBizType(), bizTable, bizId,
+                    r.getBizNo() + "-R", r.getGoodsSourceType(), r.getGoodsSourceNo(),
+                    r.getWorkNo(), r.getBatchNo(), r.getQty().negate(), true);
         }
     }
 }

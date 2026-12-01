@@ -34,6 +34,11 @@
         select * from br_declare_log where sync_flag in ('0', '1') order by id limit #{limit}
     </select>
 
+    <!-- 回执幂等行锁：轮询与主动查询并发 apply 同一日志时在此串行 -->
+    <select id="selectByIdForUpdate" resultMap="BrDeclareLogResult">
+        select * from br_declare_log where id = #{id} for update
+    </select>
+
     <!-- 按 uuid 定位申报日志（主动查询记账用；进入 20/21 的日志必已由轮询回填 uuid） -->
     <select id="selectLogByUuid" resultMap="BrDeclareLogResult">
         select * from br_declare_log where biz_type = #{bizType} and uuid = #{uuid} order by id desc limit 1
