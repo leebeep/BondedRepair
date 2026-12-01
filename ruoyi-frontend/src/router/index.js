@@ -77,6 +77,12 @@ export const constantRoutes = [
     meta: { title: '锁定屏幕' }
   },
   {
+    path: '/manual',
+    component: () => import('@/views/manual/index'),
+    hidden: true,
+    meta: { title: '操作手册' }
+  },
+  {
     path: '/user',
     component: Layout,
     hidden: true,

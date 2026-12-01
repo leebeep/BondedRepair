@@ -25,6 +25,12 @@
           <size-select id="size-select" class="right-menu-item hover-effect" />
         </el-tooltip>
 
+        <el-tooltip content="操作手册" effect="dark" placement="bottom">
+          <div id="header-manual" class="right-menu-item hover-effect" @click="openManual">
+            <el-icon><Reading /></el-icon>
+          </div>
+        </el-tooltip>
+
         <el-tooltip content="消息通知" effect="dark" placement="bottom">
           <header-notice id="header-notice" class="right-menu-item hover-effect" />
         </el-tooltip>
@@ -120,6 +126,10 @@ function lockScreen() {
   const currentPath = route.fullPath
   lockStore.lockScreen(currentPath)
   router.push('/lock')
+}
+
+function openManual() {
+  window.open('/manual', '_blank')
 }
 
 async function toggleTheme(event) {

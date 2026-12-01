@@ -6,9 +6,10 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build:prod": "vite build",
-    "build:stage": "vite build --mode staging",
+    "dev": "npm run sync:manual && vite",
+    "build:prod": "npm run sync:manual && vite build",
+    "build:stage": "npm run sync:manual && vite build --mode staging",
+    "sync:manual": "node scripts/sync-manual.mjs",
     "preview": "vite preview",
     "lint:style": "stylelint \"src/views/bonded/**/*.vue\""
   },
@@ -29,6 +30,7 @@
     "js-beautify": "1.15.4",
     "js-cookie": "3.0.8",
     "jsencrypt": "3.3.2",
+    "marked": "15.0.12",
     "nprogress": "0.2.0",
     "pinia": "3.0.4",
     "vue": "3.5.46",
