@@ -4,8 +4,7 @@
 #       各企业服务器从 OSS 拉包升级（见 docs/升级手册.md §4.4）。
 #
 # ── 首次导入 Flow 前需在界面/变量里替换的占位符（全文搜 TODO）──
-#   TODO-1  sources.code_repo.certificate.serviceConnection：代码源服务连接 ID
-#           （云效主菜单 → 企业设置 → 服务连接 → 新建"Codeup"，克隆账号授权）
+#   TODO-1  已定案（12-01 Flow 校验器实测）：serviceConnection=gkhd87hp6jcqnzru（组织现有 Codeup 连接）
 #   TODO-2  流水线「变量与缓存」里新建加密变量：
 #           OSS_ACCESS_KEY_ID / OSS_ACCESS_KEY_SECRET（RAM 子账号，仅 oss:PutObject on br-release）
 #   TODO-3  已定案（12-01 实测）：bucket=br-release 建在华南3（广州），endpoint 探测回指 oss-cn-guangzhou
@@ -28,20 +27,18 @@ sources:
     branch: main
     certificate:
       type: serviceConnection
-      serviceConnection: TODO-1-代码源服务连接ID
+      serviceConnection: gkhd87hp6jcqnzru
 
+# 校验器实测：条目不接受 name 属性；type 合法值 = String|Number|Object|Boolean|Enum|Remote
 variables:
   - key: RELEASE_TAG
-    name: 发版 tag
-    type: env
+    type: String
     value: "" # 运行时手填，如 v1.0.0；下游步骤据此 checkout 并拼 OSS 目录
   - key: OSS_BUCKET
-    name: OSS bucket
-    type: env
-    value: br-release # 已建（私有，匿名 GET 实测 AccessDenied）
+    type: String
+    value: br-release
   - key: OSS_REGION
-    name: OSS 地域
-    type: env
+    type: String
     value: oss-cn-guangzhou # 实测桶在广州；企业服务器同地域时可把 endpoint 换内网 oss-cn-guangzhou-internal
 
 stages:
