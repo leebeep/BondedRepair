@@ -46,4 +46,7 @@ public interface BrIssueMapper
 
     /** 申报抢占：customs_status 仍为 from 才置 10，返回 0 表示并发申报已抢占 */
     public int claimDeclare(@Param("id") Long id, @Param("fromCustomsStatus") String fromCustomsStatus);
+
+    /** 删除拦截：统计未删除发料单明细中按来源(type=g 入库清单/i 工单收料)引用指定单号的行数 */
+    public int countGoodsSourceRef(@Param("type") String type, @Param("no") String no);
 }

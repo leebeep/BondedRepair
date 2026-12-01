@@ -197,6 +197,11 @@ public class BrMaterialServiceImpl implements IBrMaterialService
             {
                 throw new ServiceException("物料【" + db.getMaterialName() + "】海关状态为" + db.getCustomsStatus() + "，不可删除，请走【变更申报】或【作废申报】");
             }
+            // 下游引用拦截：四类单据明细/工单投入明细仍挂着本物料，删除会悬空
+            if (materialMapper.countActiveDocRefs(id) > 0)
+            {
+                throw new ServiceException("物料【" + db.getMaterialName() + "】已被维修工单或发料/收料/入库/出库单明细引用，不可删除，请先删除相关单据");
+            }
             // 连带清理未采集镜像行与申报日志（任一日志已被采集/回执则抛出，封死"公服已受理但业务表未推进"的竞态窗口）
             declareSupport.purgePending("br_material", id, db.getMaterialCd());
         }

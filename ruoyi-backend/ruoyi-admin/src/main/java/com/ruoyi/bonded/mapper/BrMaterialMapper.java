@@ -36,4 +36,7 @@ public interface BrMaterialMapper
 
     /** 按前缀查最大物料编号（自动编号流水用） */
     public String selectMaxMaterialCdByPrefix(@Param("prefix") String prefix);
+
+    /** 删除拦截：统计未删除单据（四类单+工单投入明细）中引用该物料的行数 */
+    public int countActiveDocRefs(@Param("materialId") Long materialId);
 }

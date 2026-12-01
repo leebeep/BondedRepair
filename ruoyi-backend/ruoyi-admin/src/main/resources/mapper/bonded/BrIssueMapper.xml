@@ -123,4 +123,11 @@
         select max(i.issue_no) from br_issue i
         where i.issue_no like concat(#{prefix}, '%')
     </select>
+
+    <!-- 删除拦截：未删除发料单明细按来源单号引用数（type=g 入库清单/i 工单收料） -->
+    <select id="countGoodsSourceRef" resultType="int">
+        select count(*) from br_issue_item t
+        join br_issue h on h.id = t.issue_id and h.del_flag = '0'
+        where t.goods_source_type = #{type} and t.goods_source_no = #{no}
+    </select>
 </mapper>

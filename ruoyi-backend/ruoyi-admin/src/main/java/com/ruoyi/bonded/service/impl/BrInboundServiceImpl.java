@@ -29,6 +29,8 @@ public class BrInboundServiceImpl implements IBrInboundService
 {
     @Autowired private BrInboundMapper inboundMapper;
     @Autowired private BrMaterialMapper materialMapper;
+    @Autowired private com.ruoyi.bonded.mapper.BrIssueMapper issueMapper;
+    @Autowired private com.ruoyi.bonded.mapper.BrOutboundMapper outboundMapper;
     @Autowired private Pto2DataMapper pto2DataMapper;
     @Autowired private BrDeclareLogMapper declareLogMapper;
     @Autowired private BrLedgerService ledgerService;
@@ -154,6 +156,12 @@ public class BrInboundServiceImpl implements IBrInboundService
             if (!"00".equals(cs) && !"10".equals(cs) && !"90".equals(cs))
             {
                 throw new ServiceException("入库单【" + db.getInboundNo() + "】海关状态为" + cs + "，禁止删除，请走变更或作废申报");
+            }
+            // 下游引用拦截：发料/出库明细按来源(g=入库清单)引用本单，删除会悬空来源单证编号
+            if (issueMapper.countGoodsSourceRef("g", db.getInboundNo()) > 0
+                    || outboundMapper.countGoodsSourceRef("g", db.getInboundNo()) > 0)
+            {
+                throw new ServiceException("入库单【" + db.getInboundNo() + "】已被发料/出库单明细引用，不可删除，请先删除相关单据");
             }
             // 已写镜像的待采集单据(03/10、90)：连带清理未采集镜像行与待回执日志，避免客户端采集推送已删单据
             declareSupport.purgePending("br_inbound", id, db.getInboundNo());

@@ -59,6 +59,8 @@ public class BrReceiveServiceImpl implements IBrReceiveService
 
     @Autowired private BrReceiveMapper receiveMapper;
     @Autowired private BrWorkOrderMapper workOrderMapper;
+    @Autowired private com.ruoyi.bonded.mapper.BrIssueMapper issueMapper;
+    @Autowired private com.ruoyi.bonded.mapper.BrOutboundMapper outboundMapper;
     @Autowired private BrMaterialMapper materialMapper;
     @Autowired private Mso2DataMapper mso2DataMapper;
     @Autowired private BrDeclareLogMapper declareLogMapper;
@@ -177,6 +179,12 @@ public class BrReceiveServiceImpl implements IBrReceiveService
             if (!"00".equals(cs) && !"10".equals(cs) && !"90".equals(cs))
             {
                 throw new ServiceException("收料单【" + db.getReceiveNo() + "】海关状态为" + cs + "，禁止删除，请走变更或作废申报");
+            }
+            // 下游引用拦截：出库/发料明细按来源(i=工单收料)引用本单，删除会悬空来源单证编号并绕过工单关联拦截
+            if (outboundMapper.countGoodsSourceRef("i", db.getReceiveNo()) > 0
+                    || issueMapper.countGoodsSourceRef("i", db.getReceiveNo()) > 0)
+            {
+                throw new ServiceException("收料单【" + db.getReceiveNo() + "】已被出库/发料单明细引用，不可删除，请先删除相关单据");
             }
             // 已写镜像的待采集单据(03/10、90)：连带清理未采集镜像行与待回执日志，避免客户端采集推送已删单据
             declareSupport.purgePending("br_receive", id, db.getReceiveNo());
