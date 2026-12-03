@@ -14,6 +14,8 @@ Get-Content $confPath | ForEach-Object {
 }
 $server = $conf['server']; $user = $conf['user']
 $rport = $conf['rport'];   $lport = $conf['lport']
+$sport = '22'
+if ($conf['port']) { $sport = $conf['port'] }
 $key = Join-Path $Dir 'id_br_tunnel'
 $log = Join-Path $Dir 'tunnel.log'
 
@@ -27,7 +29,7 @@ function Write-Log($msg) {
 if (-not (Get-Command ssh -ErrorAction SilentlyContinue)) { Write-Log '未找到 ssh 命令，请重跑 install.ps1'; exit 1 }
 if (-not (Test-Path $key)) { Write-Log '缺少私钥 id_br_tunnel，请重跑 install.ps1'; exit 1 }
 
-Write-Log "隧道启动 -> $user@$server :$lport => 127.0.0.1:$rport"
+Write-Log "隧道启动 -> $user@$server`:$sport 本机:$lport => 远端 127.0.0.1:$rport"
 while ($true) {
     $sshArgs = @(
         '-N',
@@ -36,6 +38,7 @@ while ($true) {
         '-o', 'ServerAliveInterval=30',
         '-o', 'ServerAliveCountMax=3',
         '-o', 'StrictHostKeyChecking=accept-new',
+        '-p', $sport,
         '-i', $key,
         '-L', ("{0}:127.0.0.1:{1}" -f $lport, $rport),
         ("{0}@{1}" -f $user, $server)

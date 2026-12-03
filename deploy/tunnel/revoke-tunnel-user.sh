@@ -32,6 +32,7 @@ cat <<EOF
   ss -tnp | grep -c "ct_" || true
 
 库账号回收（在 MySQL 里执行，与是否删系统账号无关，请一并做）：
-  DROP USER IF EXISTS '${USER_NAME}'@'127.0.0.1';
+  SELECT user, host FROM mysql.user WHERE user='${USER_NAME}';   -- 先看守到哪几行
+  DROP USER IF EXISTS '${USER_NAME}'@'%';                        -- add-tunnel-user.sh 建的是 @'%'
   FLUSH PRIVILEGES;
 EOF
